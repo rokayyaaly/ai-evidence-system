@@ -1,0 +1,14 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+
+# Node
+node_modules/
+build/
+
+# Environment
+.env
+
+# Uploads (optional)
+backend/uploads/
