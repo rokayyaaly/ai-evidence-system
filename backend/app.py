@@ -1,41 +1,105 @@
-from fastapi import FastAPI, UploadFile, File
+"""HTTP API for the evidence analysis system.
+
+Run locally from the repository root:
+    uvicorn backend.app:app --reload
+"""
+
+import logging
+
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
-import shutil
-import os
 
-from detectors.image_detector import analyze_image
+from . import config, custody
+from .analyzer import UnsupportedFile, analyze_bytes
+from .filetype import sniff
 
-app = FastAPI()
+log = logging.getLogger("evidence")
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+DISCLAIMER = (
+    "Automated screening only. These checks are heuristics that point to areas "
+    "worth examining; they are not proof of authenticity or manipulation and "
+    "must be confirmed by a qualified examiner before any decision is made."
 )
 
-UPLOAD_FOLDER = "uploads"
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+app = FastAPI(title="AI Evidence Authentication System", version="2.0.0")
+
+if config.ALLOWED_ORIGINS:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=config.ALLOWED_ORIGINS,
+        allow_methods=["GET", "POST"],
+        allow_headers=["*"],
+    )
 
 
-@app.get("/")
-def home():
-    return {"message": "AI Evidence System Running"}
+@app.get("/api/health")
+def health() -> dict:
+    return {
+        "status": "ok",
+        "max_upload_mb": config.MAX_UPLOAD_MB,
+        "stores_evidence": bool(config.EVIDENCE_DIR),
+    }
 
 
-@app.post("/upload")
-async def upload_file(file: UploadFile = File(...)):
+async def _read_limited(file: UploadFile) -> bytes:
+    chunks, size = [], 0
+    while chunk := await file.read(1024 * 1024):
+        size += len(chunk)
+        if size > config.MAX_UPLOAD_BYTES:
+            raise HTTPException(413, f"File is larger than the {config.MAX_UPLOAD_MB:g} MB limit.")
+        chunks.append(chunk)
+    return b"".join(chunks)
 
-    file_path = os.path.join(UPLOAD_FOLDER, file.filename)
 
-    with open(file_path, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
+@app.post("/api/analyze")
+async def analyze(file: UploadFile = File(...)) -> dict:
+    data = await _read_limited(file)
+    if not data:
+        raise HTTPException(400, "The file is empty.")
 
-    # AI analysis
-    result = analyze_image(file_path)
+    received_at = custody.utc_now()
+    case_id = custody.new_case_id()
+    name = custody.display_name(file.filename)
+    kind = sniff(data[:64])
+    digests = custody.hashes(data)
+
+    try:
+        analysis = await run_in_threadpool(analyze_bytes, data, kind)
+    except UnsupportedFile as e:
+        raise HTTPException(415, str(e)) from e
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    except Exception as e:  # keep the server up whatever the file contains
+        log.exception("analysis failed for case %s", case_id)
+        raise HTTPException(422, "The file could not be analysed. It may be corrupt.") from e
+
+    stored = custody.preserve(config.EVIDENCE_DIR, digests["sha256"], kind.ext, data)
+    custody.log_event(config.EVIDENCE_DIR, {
+        "case_id": case_id,
+        "event": "analyzed",
+        "received_at": received_at,
+        "completed_at": custody.utc_now(),
+        "original_name": name,
+        "size": len(data),
+        **digests,
+        "media_type": kind.kind,
+        "score": analysis["score"],
+        "verdict": analysis["verdict"],
+        "stored_as": stored,
+    })
 
     return {
-        "filename": file.filename,
-        **result
+        "case_id": case_id,
+        "received_at": received_at,
+        "file": {
+            "name": name,
+            "size": len(data),
+            "media_type": kind.kind,
+            "format": kind.format,
+            **digests,
+        },
+        "analysis": analysis,
+        "preserved": stored is not None,
+        "disclaimer": DISCLAIMER,
     }

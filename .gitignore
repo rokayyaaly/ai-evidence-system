@@ -1,7 +1,9 @@
 # Python
 venv/
+.venv/
 __pycache__/
 *.pyc
+.pytest_cache/
 
 # Node
 node_modules/
@@ -9,6 +11,12 @@ build/
 
 # Environment
 .env
+.env.*
 
-# Uploads (optional)
+# Preserved evidence and custody log (local runs)
 backend/uploads/
+
+# Vercel
+.vercel
+
+.vercel

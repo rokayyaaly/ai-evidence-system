@@ -1,0 +1,6 @@
+fastapi>=0.115
+python-multipart>=0.0.18
+numpy>=1.26
+pillow>=10.4
+opencv-python-headless>=4.10
+soundfile>=0.12.1
