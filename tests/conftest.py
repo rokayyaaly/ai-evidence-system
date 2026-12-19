@@ -108,6 +108,17 @@ def cut_video(tmp_path) -> bytes:
     return _video(tmp_path, cut=True)
 
 
+@pytest.fixture(autouse=True)
+def no_ai_model(tmp_path_factory, monkeypatch):
+    """Tests run without a trained model unless they install one themselves."""
+    from backend.detectors import ai_model
+    monkeypatch.setenv("AI_MODEL_PATH", str(tmp_path_factory.mktemp("nomodel") / "none.onnx"))
+    monkeypatch.delenv("AI_MODEL_URL", raising=False)
+    ai_model._state.update(loaded=False, session=None, meta=None, error=None)
+    yield
+    ai_model._state.update(loaded=False, session=None, meta=None, error=None)
+
+
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient

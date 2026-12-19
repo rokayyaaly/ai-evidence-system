@@ -150,6 +150,22 @@ export default function Report({ report }) {
             </dd>
             <dt>MD5</dt>
             <dd className="mono">{file.md5}</dd>
+            {file.original && (
+              <>
+                <dt>Your original file</dt>
+                <dd>
+                  {file.original.name}
+                  {file.original.size ? ` · ${formatBytes(file.original.size)}` : ""}
+                </dd>
+                <dt>Original SHA-256</dt>
+                <dd className="mono">{file.original.sha256}</dd>
+                <dt>Conversion</dt>
+                <dd>
+                  {file.original.conversion}. The original was hashed in your browser before
+                  conversion; the hashes above are of the converted file that was analysed.
+                </dd>
+              </>
+            )}
             <dt>Original kept</dt>
             <dd>{report.preserved ? "Yes, stored by hash on the server" : "No (keep your original file safe)"}</dd>
           </dl>

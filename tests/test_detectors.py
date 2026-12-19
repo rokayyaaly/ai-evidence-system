@@ -12,7 +12,7 @@ def test_sniff_by_content():
     assert sniff(b"\x89PNG\r\n\x1a\nrest").format == "PNG"
     assert sniff(b"RIFF\x00\x00\x00\x00WAVEfmt ").kind == "audio"
     assert sniff(b"\x00\x00\x00\x18ftypisom").kind == "video"
-    assert sniff(b"\x00\x00\x00\x18ftypM4A ").kind == "unknown"
+    assert sniff(b"\x00\x00\x00\x18ftypM4A ").format == "M4A"
     assert sniff(b"hello").kind == "unknown"
 
 
@@ -66,3 +66,19 @@ def test_video_cut_is_found(cut_video):
     r = analyze_bytes(cut_video)
     assert finding(r, "cuts")["suspicion"] > 0
     assert r["timeline"]["events"] == [2.0]
+
+
+def _mp4(brand: bytes, handlers: list[bytes]) -> bytes:
+    """Minimal MP4-like bytes: an ftyp box plus one hdlr box per track."""
+    out = b"\x00\x00\x00\x18ftyp" + brand + b"\x00" * 12
+    for h in handlers:
+        out += b"\x00\x00\x00\x21hdlr" + b"\x00" * 8 + h + b"\x00" * 13
+    return out
+
+
+def test_audio_only_mp4_is_audio_not_video():
+    # voice notes are often labelled like videos ("isom"/"mp42") but have no video track
+    assert sniff(_mp4(b"isom", [b"soun"])).format == "M4A"
+    assert sniff(_mp4(b"mp42", [b"soun"])).kind == "audio"
+    assert sniff(_mp4(b"isom", [b"vide", b"soun"])).kind == "video"
+    assert sniff(_mp4(b"qt  ", [b"vide"])).format == "MOV"

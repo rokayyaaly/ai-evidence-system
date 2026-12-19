@@ -10,8 +10,24 @@ class FileKind:
     ext: str
 
 
-def sniff(head: bytes) -> FileKind:
-    h = head[:64]
+def _mp4_tracks(data: bytes) -> set[bytes]:
+    """Handler types of the tracks in an MP4/MOV/M4A file (b"vide", b"soun"...).
+
+    Each track's "hdlr" box is: size, b"hdlr", version/flags (4), pre-defined
+    (4), then the 4-byte handler type.
+    """
+    found, i = set(), data.find(b"hdlr")
+    while i != -1 and len(found) < 8:
+        found.add(data[i + 12:i + 16])
+        i = data.find(b"hdlr", i + 4)
+    return found
+
+
+def sniff(data: bytes) -> FileKind:
+    """Identify a file from its bytes. Pass the whole file when possible: for
+    MP4-family files the track list (which may sit at the end) decides whether
+    it is a video or an audio-only file such as a voice note."""
+    h = data[:64]
 
     if h.startswith(b"\xff\xd8\xff"):
         return FileKind("image", "JPEG", ".jpg")
@@ -35,10 +51,14 @@ def sniff(head: bytes) -> FileKind:
 
     if h[4:8] == b"ftyp":
         brand = h[8:12]
-        if brand in (b"M4A ", b"M4B "):
-            return FileKind("unknown", "M4A", ".m4a")  # not readable by our audio decoder
         if brand in (b"heic", b"heix", b"mif1", b"avif"):
             return FileKind("unknown", "HEIF", ".heic")
+        tracks = _mp4_tracks(data)
+        audio_only = brand in (b"M4A ", b"M4B ", b"M4P ") or (b"soun" in tracks and b"vide" not in tracks)
+        if audio_only:
+            # AAC audio. The website converts it to WAV in the browser first,
+            # because decoding AAC on the server needs ~100 MB of extra libraries.
+            return FileKind("audio", "M4A", ".m4a")
         if brand == b"qt  ":
             return FileKind("video", "MOV", ".mov")
         return FileKind("video", "MP4", ".mp4")

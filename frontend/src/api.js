@@ -9,9 +9,14 @@ export async function getHealth() {
   return res.json();
 }
 
-export async function analyzeFile(file) {
+// extra: optional form fields, e.g. the original file's hash when the
+// browser converted it before upload.
+export async function analyzeFile(file, extra = {}) {
   const form = new FormData();
   form.append("file", file);
+  for (const [k, v] of Object.entries(extra)) {
+    if (v !== undefined && v !== null) form.append(k, String(v));
+  }
 
   let res;
   try {

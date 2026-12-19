@@ -1,9 +1,10 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { analyzeFile, getHealth } from "../api";
+import { convertToWav, needsBrowserConversion } from "../audioConvert";
 import Report from "../Report";
 import { AudioIcon, ImageIcon, UploadIcon, VideoIcon } from "./Icons";
 
-const ACCEPT = "image/*,audio/*,video/*,.wav,.mp3,.flac,.ogg,.mp4,.mov,.avi,.webm,.mkv";
+const ACCEPT = "image/*,audio/*,video/*,.wav,.mp3,.flac,.ogg,.m4a,.aac,.mp4,.mov,.avi,.webm,.mkv";
 
 export const SAMPLES = [
   { file: "cloned-photo.jpg", type: "image/jpeg", label: "Photo with a cloned boat", Icon: ImageIcon },
@@ -19,6 +20,7 @@ const Analyzer = forwardRef(function Analyzer(_, ref) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState(0);
+  const [converting, setConverting] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [maxMb, setMaxMb] = useState(null);
   const input = useRef(null);
@@ -47,10 +49,23 @@ const Analyzer = forwardRef(function Analyzer(_, ref) {
     setError("");
     setReport(null);
     try {
-      setReport(await analyzeFile(f));
+      if (needsBrowserConversion(f)) {
+        setConverting(true);
+        const converted = await convertToWav(f);
+        setConverting(false);
+        setReport(await analyzeFile(converted.file, {
+          original_name: converted.original.name,
+          original_size: converted.original.size,
+          original_sha256: converted.original.sha256,
+          conversion: converted.conversion,
+        }));
+      } else {
+        setReport(await analyzeFile(f));
+      }
     } catch (e) {
       setError(e.message);
     } finally {
+      setConverting(false);
       setBusy(false);
     }
   };
@@ -129,7 +144,7 @@ const Analyzer = forwardRef(function Analyzer(_, ref) {
             )}
             <div className="formats">
               <span>JPG</span><span>PNG</span><span>WEBP</span><span>MP4</span>
-              <span>MOV</span><span>WAV</span><span>MP3</span><span>FLAC</span>
+              <span>MOV</span><span>WAV</span><span>MP3</span><span>M4A</span><span>FLAC</span>
             </div>
           </div>
 
@@ -161,7 +176,7 @@ const Analyzer = forwardRef(function Analyzer(_, ref) {
         <div className="panel progress" aria-live="polite">
           <div className="spinner" />
           <div>
-            <strong>{STEPS[step]}…</strong>
+            <strong>{converting ? "Converting audio in your browser" : STEPS[step]}…</strong>
             <div className="progress-steps">
               {STEPS.map((s, i) => (
                 <span key={s} className={i <= step ? "done" : ""} />

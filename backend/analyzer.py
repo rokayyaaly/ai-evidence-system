@@ -8,7 +8,13 @@ class UnsupportedFile(ValueError):
 
 
 def analyze_bytes(data: bytes, kind: FileKind | None = None) -> dict:
-    kind = kind or sniff(data[:64])
+    kind = kind or sniff(data)
+
+    if kind.format == "M4A":
+        raise UnsupportedFile(
+            "M4A/AAC audio can't be decoded on the server. Upload it through the website, "
+            "which converts it to WAV in your browser, or convert it to WAV, MP3 or FLAC first."
+        )
 
     if kind.kind == "image":
         from .detectors.image_detector import analyze_image
@@ -22,5 +28,5 @@ def analyze_bytes(data: bytes, kind: FileKind | None = None) -> dict:
 
     raise UnsupportedFile(
         f"Unsupported file type ({kind.format}). Supported: JPEG, PNG, WEBP, BMP, TIFF, GIF "
-        "images; MP4, MOV, AVI, WEBM video; WAV, MP3, FLAC, OGG audio."
+        "images; MP4, MOV, AVI, WEBM video; WAV, MP3, FLAC, OGG audio (M4A via the website)."
     )

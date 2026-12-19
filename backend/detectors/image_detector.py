@@ -21,6 +21,7 @@ import cv2
 import numpy as np
 from PIL import ExifTags, Image, ImageOps
 
+from .ai_model import ai_model_finding
 from .scoring import Finding, combine, ramp
 
 Image.MAX_IMAGE_PIXELS = 60_000_000  # refuse decompression bombs
@@ -372,12 +373,16 @@ def analyze_image(data: bytes) -> dict:
     noise = noise_check(rgb)
     findings = [ela, noise, clone, *meta]
 
+    model = ai_model_finding(np.asarray(rgb))
+    if model is not None:
+        findings.append(model)
+
     # Neither of these is strong alone, but together they are typical of
     # AI-generated or rendered images. Without a trained model this can
     # only raise the result to "needs review", never prove anything.
     no_noise = noise.value == "almost no sensor noise"
     no_metadata = any(f.id == "metadata" and f.value == "none" for f in meta)
-    if no_noise and no_metadata:
+    if no_noise and no_metadata and model is None:
         findings.append(Finding(
             "synthetic_hint", "Possible AI-generated or rendered image",
             "no sensor noise and no camera metadata", 0.6, 0.4,

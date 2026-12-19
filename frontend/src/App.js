@@ -86,7 +86,7 @@ const FAQ = [
   ],
   [
     "What can it not detect yet?",
-    "Carefully blended splices, inpainting and AI-cloned voices need trained AI models, which are on our roadmap. Today's checks are strongest on cloned regions, metadata traces and audio edits.",
+    "Carefully blended splices, inpainting and AI-cloned voices need further trained models, which are on our roadmap. AI-generated images are checked by a trained detector, but new generators, heavy compression and screenshots can still fool it. Today's checks are strongest on cloned regions, metadata traces and audio edits.",
   ],
   [
     "Why is there a 4 MB limit?",

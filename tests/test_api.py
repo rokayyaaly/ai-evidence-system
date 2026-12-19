@@ -63,3 +63,31 @@ def test_audio_and_video_route(client, clean_wav, continuous_video):
     assert a["analysis"]["kind"] == "audio"
     v = client.post("/api/analyze", files={"file": ("v.avi", continuous_video)}).json()
     assert v["analysis"]["kind"] == "video"
+
+
+def test_m4a_gets_a_clear_message(client):
+    m4a = b"\x00\x00\x00\x18ftypM4A " + b"\x00" * 64
+    r = client.post("/api/analyze", files={"file": ("voice.m4a", m4a)})
+    assert r.status_code == 415
+    assert "M4A" in r.json()["detail"] and "browser" in r.json()["detail"]
+
+
+def test_browser_converted_file_keeps_original_hash(client, clean_wav):
+    original = "ab" * 32
+    r = client.post(
+        "/api/analyze",
+        files={"file": ("voice.wav", clean_wav)},
+        data={"original_name": "voice.m4a", "original_sha256": original.upper(),
+              "original_size": "41000", "conversion": "M4A converted to WAV in the browser"},
+    )
+    assert r.status_code == 200, r.text
+    f = r.json()["file"]
+    assert f["original"]["sha256"] == original
+    assert f["original"]["name"] == "voice.m4a" and f["original"]["hashed_by"] == "browser"
+    assert f["sha256"] != original  # the analysed WAV has its own hash
+
+
+def test_rejects_bad_original_hash(client, clean_wav):
+    r = client.post("/api/analyze", files={"file": ("a.wav", clean_wav)},
+                    data={"original_sha256": "not-a-hash"})
+    assert r.status_code == 400

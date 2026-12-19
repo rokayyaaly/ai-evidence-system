@@ -18,6 +18,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
+from .ai_model import predict
 from .image_detector import copy_move_check
 from .scoring import Finding, combine, ramp
 
@@ -126,6 +127,19 @@ def _analyze_path(path: str, data: bytes) -> dict:
     if best_clone is not None:
         best_clone.label = "Cloned regions in sampled frames"
         findings.append(best_clone)
+
+    probs = [p for p in (predict(cv2.cvtColor(f, cv2.COLOR_BGR2RGB), crops=2) for f in samples)
+             if p is not None]
+    if probs:
+        p = float(np.mean(probs))
+        findings.append(Finding(
+            "ai_model", "AI-generated frames (trained model)",
+            f"{p * 100:.0f}% likely AI-generated (average of {len(probs)} frames)",
+            ramp(p, 0.5, 0.9), 0.7,
+            "The image model was run on sampled frames. It was trained on still images, "
+            "and video compression weakens the traces it looks for, so treat this as a "
+            "hint rather than a verdict.",
+        ))
 
     editors, reencoded = _container_tools(data)
     if editors:

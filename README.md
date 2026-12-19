@@ -12,9 +12,9 @@ examiner, and chain-of-custody details (SHA-256 hash, case ID, timestamps).
 
 | Media | Checks | Visuals |
 |---|---|---|
-| Images (JPEG, PNG, WEBP, BMP, TIFF, GIF) | Cloned regions (copy-move, ORB keypoint matching with repeating-pattern rejection) · AI-generator metadata (C2PA, IPTC `trainedAlgorithmicMedia`, Stable Diffusion/ComfyUI parameters) · editing software · capture vs. modify date · noise consistency · error level analysis at the file's own JPEG quality | ELA heatmap, clone map |
+| Images (JPEG, PNG, WEBP, BMP, TIFF, GIF) | Trained AI-image detector (when installed, see below) · cloned regions (copy-move, ORB keypoint matching with repeating-pattern rejection) · AI-generator metadata (C2PA, IPTC `trainedAlgorithmicMedia`, Stable Diffusion/ComfyUI parameters) · editing software · capture vs. modify date · noise consistency · error level analysis at the file's own JPEG quality | ELA heatmap, clone map |
 | Video (MP4, MOV, AVI, WEBM/MKV) | Cuts in what should be one take · duplicated frames during motion · cloned regions in sampled frames · editor/re-encoder signatures | Frame strip, frame-change timeline with cuts marked |
-| Audio (WAV, MP3, FLAC, OGG) | Background-noise jumps · inserted digital silence · splice clicks · bandwidth (upsampled from a phone-quality source) | Spectrogram |
+| Audio (WAV, MP3, FLAC, OGG; M4A/AAC converted to WAV in the browser) | Background-noise jumps · inserted digital silence · splice clicks · bandwidth (upsampled from a phone-quality source) | Spectrogram |
 
 The file type is read from the file's bytes, not its name. Each finding has a
 suspicion (0–1) and a weight; they combine into a 0–100 score
@@ -57,6 +57,20 @@ npm start                         # http://localhost:3000, /api is proxied to :8
 
 Tests: `pytest` (backend) and `cd frontend && npm test` (frontend).
 
+## AI image detector
+
+A small neural network (EfficientNet-B0, ~16 MB) trained on Kaggle with
+[training/ai_detector_kaggle.ipynb](training/ai_detector_kaggle.ipynb) (see
+[training/README.md](training/README.md)). It runs on OpenCV's `cv2.dnn`, so it adds no Python
+packages to the deployment. Drop `ai_detector.onnx` and `ai_detector.json` into
+[models/](models/) and push. Until then the site works without it.
+
+**Deployment size (Vercel limit 250 MB):** the Python packages unpack to about 263 MB on
+Linux (OpenCV alone is 173 MB) and the deployment works today, so check the build log after
+adding the model. If Vercel reports the function is too big, pin
+`opencv-python-headless<5` (4.x is smaller) or host the model via `AI_MODEL_URL`
+([models/README.md](models/README.md)).
+
 ## Configuration
 
 | Variable | Default | Meaning |
@@ -64,6 +78,7 @@ Tests: `pytest` (backend) and `cd frontend && npm test` (frontend).
 | `MAX_UPLOAD_MB` | `4` | Largest accepted upload. Vercel caps request bodies at 4.5 MB. |
 | `EVIDENCE_DIR` | `backend/uploads` locally, off on Vercel | Where an untouched copy of each file (named by its SHA-256) and `custody_log.jsonl` are kept. Empty disables storage. |
 | `ALLOWED_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | Origins allowed to call the API from a browser. Not needed when frontend and API share a domain. |
+| `AI_MODEL_PATH` / `AI_MODEL_URL` | `models/ai_detector.onnx` / none | Where the AI model is, or a link to download it from on first use. |
 | `REACT_APP_API_URL` | empty (same origin) | Frontend: API location, if hosted separately. |
 
 ## Deploy to Vercel
@@ -100,9 +115,8 @@ python scripts/evaluate.py path/to/dataset --details   # needs authentic/ and ta
 
 ## Roadmap
 
-1. **Trained models**: a splice/inpainting localisation model (e.g. TruFor,
-   CAT-Net) and AI-generated-image, deepfake-video and synthetic-voice
-   classifiers. These are too large for a Vercel function: host them on a
+1. **More trained models**: a splice/inpainting localisation model (e.g.
+   TruFor, CAT-Net), and deepfake-video and synthetic-voice classifiers. These are too large for a Vercel function: host them on a
    GPU service (Modal, Replicate, Hugging Face Inference Endpoints) and have
    the API call it.
 2. **Persistent cases**: database and object storage (e.g. Vercel Postgres +

@@ -7,10 +7,13 @@
   "functions": {
     "api/index.py": {
       "maxDuration": 60,
-      "excludeFiles": "{frontend/**,tests/**,scripts/**,backend/uploads/**,**/__pycache__/**}"
+      "excludeFiles": "{frontend/**,tests/**,scripts/**,training/**,backend/uploads/**,**/__pycache__/**}"
     }
   },
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index" }
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index"
+    }
   ]
 }

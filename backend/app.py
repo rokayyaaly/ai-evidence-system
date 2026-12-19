@@ -6,12 +6,15 @@ Run locally from the repository root:
 
 import logging
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+import re
+
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import config, custody
 from .analyzer import UnsupportedFile, analyze_bytes
+from .detectors.ai_model import model_status
 from .filetype import sniff
 
 log = logging.getLogger("evidence")
@@ -39,6 +42,7 @@ def health() -> dict:
         "status": "ok",
         "max_upload_mb": config.MAX_UPLOAD_MB,
         "stores_evidence": bool(config.EVIDENCE_DIR),
+        "ai_model": model_status(),
     }
 
 
@@ -53,7 +57,19 @@ async def _read_limited(file: UploadFile) -> bytes:
 
 
 @app.post("/api/analyze")
-async def analyze(file: UploadFile = File(...)) -> dict:
+async def analyze(
+    file: UploadFile = File(...),
+    original_name: str | None = Form(None),
+    original_sha256: str | None = Form(None),
+    original_size: int | None = Form(None),
+    conversion: str | None = Form(None),
+) -> dict:
+    """Analyse one file.
+
+    When the browser had to convert the file first (M4A audio), it sends the
+    original's name, size and SHA-256 so the report still identifies the exact
+    file the user chose. Those values are reported as "computed by the browser".
+    """
     data = await _read_limited(file)
     if not data:
         raise HTTPException(400, "The file is empty.")
@@ -61,7 +77,7 @@ async def analyze(file: UploadFile = File(...)) -> dict:
     received_at = custody.utc_now()
     case_id = custody.new_case_id()
     name = custody.display_name(file.filename)
-    kind = sniff(data[:64])
+    kind = sniff(data)
     digests = custody.hashes(data)
 
     try:
@@ -73,6 +89,18 @@ async def analyze(file: UploadFile = File(...)) -> dict:
     except Exception as e:  # keep the server up whatever the file contains
         log.exception("analysis failed for case %s", case_id)
         raise HTTPException(422, "The file could not be analysed. It may be corrupt.") from e
+
+    original = None
+    if original_sha256:
+        if not re.fullmatch(r"[0-9a-fA-F]{64}", original_sha256):
+            raise HTTPException(400, "original_sha256 must be a 64-character hex SHA-256.")
+        original = {
+            "name": custody.display_name(original_name),
+            "size": original_size,
+            "sha256": original_sha256.lower(),
+            "hashed_by": "browser",
+            "conversion": (conversion or "converted in the browser")[:200],
+        }
 
     stored = custody.preserve(config.EVIDENCE_DIR, digests["sha256"], kind.ext, data)
     custody.log_event(config.EVIDENCE_DIR, {
@@ -87,6 +115,7 @@ async def analyze(file: UploadFile = File(...)) -> dict:
         "score": analysis["score"],
         "verdict": analysis["verdict"],
         "stored_as": stored,
+        "original": original,
     })
 
     return {
@@ -98,6 +127,7 @@ async def analyze(file: UploadFile = File(...)) -> dict:
             "media_type": kind.kind,
             "format": kind.format,
             **digests,
+            **({"original": original} if original else {}),
         },
         "analysis": analysis,
         "preserved": stored is not None,
