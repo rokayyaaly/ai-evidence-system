@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Evidence Authentication logo">
+  <defs>
+    <linearGradient id="print" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="0.5" stop-color="#818cf8"/>
+      <stop offset="1" stop-color="#e879f9"/>
+    </linearGradient>
+    <linearGradient id="handle" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fb7185"/>
+      <stop offset="1" stop-color="#f59e0b"/>
+    </linearGradient>
+    <radialGradient id="glass" cx="0.35" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#6366f1" stop-opacity="0.08"/>
+    </radialGradient>
+  </defs>
+
+  <!-- handle -->
+  <line x1="41.5" y1="41.5" x2="55" y2="55" stroke="url(#handle)" stroke-width="7.5" stroke-linecap="round"/>
+
+  <!-- lens glass -->
+  <circle cx="27" cy="27" r="18" fill="url(#glass)"/>
+
+  <!-- prism ring: four coloured segments -->
+  <g fill="none" stroke-width="5" stroke-linecap="round" transform="rotate(-90 27 27)">
+    <circle cx="27" cy="27" r="19" stroke="#22d3ee" stroke-dasharray="24 95.4" stroke-dashoffset="0"/>
+    <circle cx="27" cy="27" r="19" stroke="#6366f1" stroke-dasharray="24 95.4" stroke-dashoffset="-29.85"/>
+    <circle cx="27" cy="27" r="19" stroke="#d946ef" stroke-dasharray="24 95.4" stroke-dashoffset="-59.7"/>
+    <circle cx="27" cy="27" r="19" stroke="#f59e0b" stroke-dasharray="24 95.4" stroke-dashoffset="-89.55"/>
+  </g>
+
+  <!-- fingerprint -->
+  <g fill="none" stroke="url(#print)" stroke-width="2.3" stroke-linecap="round">
+    <path d="M17.5 30 V27 a9.5 9.5 0 0 1 19 0 v2"/>
+    <path d="M21.5 35 V27 a5.5 5.5 0 0 1 11 0 v5"/>
+    <path d="M27 27 v10"/>
+    <path d="M36.5 33 c-.5 2.5 -1.5 4.2 -3 5.6"/>
+    <path d="M19 19.8 a11 11 0 0 1 16 0"/>
+  </g>
+
+  <!-- AI sparkle -->
+  <path d="M53 3.5 l2 5.5 5.5 2 -5.5 2 -2 5.5 -2 -5.5 -5.5 -2 5.5 -2 z" fill="#fbbf24"/>
+  <circle cx="45" cy="5" r="1.6" fill="#f472b6"/>
+</svg>

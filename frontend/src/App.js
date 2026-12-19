@@ -13,7 +13,6 @@ import {
   MoonIcon,
   ReportIcon,
   ScanIcon,
-  ShieldIcon,
   SunIcon,
   UploadIcon,
   VideoIcon,
@@ -110,9 +109,9 @@ export default function App() {
       <nav className="nav no-print">
         <div className="container nav-inner">
           <a className="brand" href="#top">
-            <span className="brand-mark"><ShieldIcon /></span>
-            <span>
-              <strong>Evidence</strong>Auth
+            <img className="brand-logo" src="/logo.svg" alt="" width="36" height="36" />
+            <span className="brand-name">
+              <strong>Evidence</strong><span className="gradient-brand">Auth</span>
             </span>
           </a>
           <div className="nav-links">
@@ -305,8 +304,10 @@ export default function App() {
       <footer className="footer no-print">
         <div className="container footer-inner">
           <a className="brand" href="#top">
-            <span className="brand-mark"><ShieldIcon /></span>
-            <span><strong>Evidence</strong>Auth</span>
+            <img className="brand-logo" src="/logo.svg" alt="" width="36" height="36" />
+            <span className="brand-name">
+              <strong>Evidence</strong><span className="gradient-brand">Auth</span>
+            </span>
           </a>
           <p>
             Automated forensic screening. Results point to areas worth examining and are not
