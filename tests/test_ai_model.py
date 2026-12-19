@@ -118,7 +118,7 @@ def test_health_reports_model(client, installed_model):
     assert body["ai_model"]["test_accuracy"] == 0.91
 
 
-@pytest.mark.parametrize("accuracy, weight", [(0.93, 0.9), (0.8, 0.5), (0.6, 0.0)])
+@pytest.mark.parametrize("accuracy, weight", [(0.93, 0.7), (0.8, 0.5), (0.6, 0.0)])
 def test_weak_models_count_less(installed_model, accuracy, weight):
     meta = installed_model.with_suffix(".json")
     data = json.loads(meta.read_text())

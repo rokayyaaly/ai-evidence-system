@@ -93,7 +93,7 @@ def _load():
                 session.setPreferableTarget(cv2.dnn.DNN_TARGET_CPU)
                 meta = {}
                 if meta_path is not None and meta_path.exists():
-                    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+                    meta = json.loads(meta_path.read_text(encoding="utf-8-sig"))
                 _state.update(session=session, meta=_with_defaults(meta))
         except Exception as e:
             log.exception("AI model could not be loaded")
@@ -180,8 +180,10 @@ def ai_model_finding(rgb: np.ndarray, label: str = "AI-generated image (trained 
     if acc is not None:
         trust = f" On its test set{f' ({data})' if data else ''} the model was right {acc * 100:.0f}% of the time."
     # A weak model must not drive the verdict: its weight follows its measured accuracy.
+    # Test-set accuracy overstates real-world accuracy (photos unlike the training data
+    # score higher), so even a strong model is capped below "certain".
     if acc is None or acc >= 0.85:
-        weight = 0.9
+        weight = 0.7
     elif acc >= 0.75:
         weight = 0.5
     else:
