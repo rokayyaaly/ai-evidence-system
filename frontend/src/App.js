@@ -2,6 +2,7 @@ import { useRef } from "react";
 import "./App.css";
 import Analyzer, { SAMPLES } from "./components/Analyzer";
 import CompareSlider from "./components/CompareSlider";
+import useTheme from "./useTheme";
 import {
   ArrowIcon,
   AudioIcon,
@@ -9,9 +10,11 @@ import {
   HashIcon,
   ImageIcon,
   LockIcon,
+  MoonIcon,
   ReportIcon,
   ScanIcon,
   ShieldIcon,
+  SunIcon,
   UploadIcon,
   VideoIcon,
 } from "./components/Icons";
@@ -94,6 +97,7 @@ const FAQ = [
 
 export default function App() {
   const analyzer = useRef(null);
+  const [theme, toggleTheme] = useTheme();
   const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
 
   const trySample = (index) => {
@@ -117,6 +121,14 @@ export default function App() {
             <a href="#about">About</a>
             <a href="#faq">FAQ</a>
           </div>
+          <button
+            className="theme-toggle"
+            onClick={toggleTheme}
+            aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
+            title={theme === "light" ? "Dark mode" : "Light mode"}
+          >
+            {theme === "light" ? <MoonIcon /> : <SunIcon />}
+          </button>
           <button className="btn primary small" onClick={() => scrollTo("analyze")}>
             Analyse a file
           </button>

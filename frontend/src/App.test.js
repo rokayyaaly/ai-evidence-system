@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import App from "./App";
 
 beforeEach(() => {
@@ -15,4 +15,14 @@ test("shows the landing page and the analyser", async () => {
   expect(screen.getByRole("button", { name: /cloned boat/i })).toBeEnabled();
   expect(screen.getByText(/Why we built this/i)).toBeInTheDocument();
   expect(await screen.findByText(/up to 4 MB/i)).toBeInTheDocument();
+});
+
+test("toggles between dark and light mode and remembers it", () => {
+  localStorage.setItem("theme", "dark");
+  render(<App />);
+  const toggle = screen.getByRole("button", { name: /switch to light mode/i });
+  fireEvent.click(toggle);
+  expect(document.documentElement.dataset.theme).toBe("light");
+  expect(localStorage.getItem("theme")).toBe("light");
+  expect(screen.getByRole("button", { name: /switch to dark mode/i })).toBeInTheDocument();
 });
