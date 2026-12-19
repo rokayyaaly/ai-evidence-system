@@ -12,6 +12,43 @@ export const SAMPLES = [
   { file: "spliced-clip.mp4", type: "video/mp4", label: "Video with a hidden cut", Icon: VideoIcon },
 ];
 
+function previewKind(f) {
+  const t = f.type || "";
+  const ext = (f.name.split(".").pop() || "").toLowerCase();
+  if (t.startsWith("image/") || ["jpg", "jpeg", "png", "webp", "gif", "bmp"].includes(ext)) return "image";
+  if (t.startsWith("video/") || ["mp4", "mov", "webm", "mkv", "avi"].includes(ext)) return "video";
+  if (t.startsWith("audio/") || ["wav", "mp3", "flac", "ogg", "m4a", "aac"].includes(ext)) return "audio";
+  return null;
+}
+
+function FilePreview({ file }) {
+  const [url, setUrl] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const kind = previewKind(file);
+
+  useEffect(() => {
+    setFailed(false);
+    if (!kind) return undefined;
+    const u = URL.createObjectURL(file);
+    setUrl(u);
+    return () => URL.revokeObjectURL(u);
+  }, [file, kind]);
+
+  if (!kind || !url) return null;
+  if (failed) {
+    return <div className="file-preview none">Your browser can't preview this format, but it can still be analysed.</div>;
+  }
+  // Clicks on the player must not open the file picker of the surrounding drop zone.
+  const stop = (e) => e.stopPropagation();
+  return (
+    <div className={`file-preview ${kind}`} onClick={kind === "image" ? undefined : stop}>
+      {kind === "image" && <img src={url} alt={`Preview of ${file.name}`} onError={() => setFailed(true)} />}
+      {kind === "video" && <video src={url} controls preload="metadata" onError={() => setFailed(true)} />}
+      {kind === "audio" && <audio src={url} controls preload="metadata" onError={() => setFailed(true)} />}
+    </div>
+  );
+}
+
 const STEPS = ["Hashing file", "Reading metadata", "Running forensic checks", "Building report"];
 
 const Analyzer = forwardRef(function Analyzer(_, ref) {
@@ -126,9 +163,11 @@ const Analyzer = forwardRef(function Analyzer(_, ref) {
               hidden
               onChange={(e) => choose(e.target.files[0])}
             />
-            <div className="drop-icon">
-              <UploadIcon width={28} height={28} />
-            </div>
+            {file ? <FilePreview file={file} /> : (
+              <div className="drop-icon">
+                <UploadIcon width={28} height={28} />
+              </div>
+            )}
             {file ? (
               <>
                 <strong>{file.name}</strong>
