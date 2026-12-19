@@ -18,10 +18,10 @@
   --float-bg: rgba(15, 23, 42, 0.88);
   --step-num: rgba(255, 255, 255, 0.05);
   --error-text: #fecaca;
-  --grad-a: #38bdf8;
-  --grad-b: #a78bfa;
-  --glow-a: rgba(14, 165, 233, 0.18);
-  --glow-b: rgba(139, 92, 246, 0.22);
+  --btn: #0ea5e9;
+  --btn-hover: #0284c7;
+  --btn-text: #04121f;
+  --tint: rgba(56, 189, 248, 0.12);
   color-scheme: dark;
 }
 
@@ -44,10 +44,10 @@
   --float-bg: rgba(255, 255, 255, 0.92);
   --step-num: rgba(15, 23, 42, 0.06);
   --error-text: #991b1b;
-  --grad-a: #0284c7;
-  --grad-b: #7c3aed;
-  --glow-a: rgba(14, 165, 233, 0.14);
-  --glow-b: rgba(139, 92, 246, 0.14);
+  --btn: #0284c7;
+  --btn-hover: #0369a1;
+  --btn-text: #ffffff;
+  --tint: rgba(2, 132, 199, 0.1);
   color-scheme: light;
 }
 
@@ -81,10 +81,9 @@ button { font: inherit; color: inherit; }
 .btn:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--accent); }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn.primary {
-  border: none; color: #fff;
-  background: linear-gradient(135deg, #0ea5e9, #6366f1 60%, #8b5cf6);
-  box-shadow: 0 10px 30px -10px rgba(99, 102, 241, 0.8);
+  border: none; color: var(--btn-text); background: var(--btn);
 }
+.btn.primary:hover:not(:disabled) { background: var(--btn-hover); }
 .btn.ghost { background: transparent; }
 .btn.small { padding: 8px 16px; font-size: 14px; }
 .btn.block { width: 100%; border-radius: 12px; padding: 14px; }
@@ -101,11 +100,7 @@ button { font: inherit; color: inherit; }
 .brand-logo { width: 36px; height: 36px; display: block; transition: transform 0.4s; }
 .brand:hover .brand-logo { transform: rotate(-12deg) scale(1.08); }
 .brand-name { font-size: 19px; letter-spacing: -0.01em; }
-.gradient-brand {
-  font-weight: 800;
-  background: linear-gradient(90deg, #22d3ee, #818cf8 35%, #e879f9 65%, #f59e0b);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-}
+.gradient-brand { font-weight: 800; color: var(--accent); }
 .theme-toggle {
   width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
   border: 1px solid var(--line); background: var(--panel); color: var(--text);
@@ -119,9 +114,6 @@ button { font: inherit; color: inherit; }
 /* ---------- hero ---------- */
 .hero {
   position: relative; overflow: hidden; padding: 72px 0 80px;
-  background:
-    radial-gradient(800px 400px at 85% 10%, var(--glow-b), transparent 60%),
-    radial-gradient(700px 380px at 10% 0%, var(--glow-a), transparent 60%);
 }
 .hero::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -135,11 +127,11 @@ button { font: inherit; color: inherit; }
 .eyebrow {
   display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 0.12em;
   text-transform: uppercase; color: var(--accent);
-  background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.25);
+  background: var(--tint); border: 1px solid transparent;
   padding: 5px 12px; border-radius: 999px; margin-bottom: 18px;
 }
 .hero h1 { font-size: clamp(36px, 5vw, 56px); margin: 0 0 18px; font-weight: 800; }
-.gradient { background: linear-gradient(90deg, var(--grad-a), var(--grad-b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.gradient { color: var(--accent); }
 .lead { font-size: 18px; color: var(--muted); margin: 0 0 28px; max-width: 560px; }
 .hero-cta { display: flex; gap: 12px; flex-wrap: wrap; }
 .trust { list-style: none; padding: 0; margin: 28px 0 0; display: flex; gap: 22px; flex-wrap: wrap; color: var(--muted); font-size: 14px; }
@@ -206,7 +198,7 @@ button { font: inherit; color: inherit; }
 .step-num { position: absolute; top: 20px; right: 24px; font-size: 44px; font-weight: 800; color: var(--step-num); }
 .step-icon {
   width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 18px;
-  background: linear-gradient(135deg, rgba(14,165,233,0.2), rgba(139,92,246,0.2)); color: var(--accent);
+  background: var(--tint); color: var(--accent);
 }
 .step h3 { margin: 0 0 8px; font-size: 20px; }
 .step p { margin: 0; color: var(--muted); }
@@ -239,7 +231,6 @@ button { font: inherit; color: inherit; }
 .dropzone {
   border: 2px dashed var(--line); border-radius: 14px; padding: 36px 20px; text-align: center;
   cursor: pointer; display: grid; gap: 6px; justify-items: center;
-  background: radial-gradient(400px 160px at 50% 0%, rgba(56,189,248,0.06), transparent);
   transition: border-color 0.15s, background 0.15s;
 }
 .dropzone:hover, .dropzone:focus-visible, .dropzone.dragging { border-color: var(--accent); background-color: var(--panel-2); outline: none; }
@@ -247,7 +238,7 @@ button { font: inherit; color: inherit; }
 .dropzone > span { color: var(--muted); font-size: 14px; }
 .drop-icon {
   width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; margin-bottom: 6px;
-  background: linear-gradient(135deg, rgba(14,165,233,0.2), rgba(139,92,246,0.2)); color: var(--accent);
+  background: var(--tint); color: var(--accent);
 }
 .formats { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
 .formats span { font-size: 11px; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; }
@@ -262,7 +253,7 @@ button { font: inherit; color: inherit; }
 }
 .sample:hover:not(:disabled) { border-color: var(--accent); transform: translateX(3px); }
 .sample:disabled { opacity: 0.5; cursor: not-allowed; }
-.sample-icon { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: rgba(56,189,248,0.12); color: var(--accent); flex: none; }
+.sample-icon { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--tint); color: var(--accent); flex: none; }
 .sample-icon svg { width: 20px; height: 20px; }
 .fineprint { font-size: 12.5px !important; margin: 0 !important; }
 
@@ -293,7 +284,9 @@ button { font: inherit; color: inherit; }
 .verdict-text h2 { margin: 0 0 4px; font-size: 22px; }
 .verdict-text p { margin: 0 0 10px; color: var(--muted); font-size: 13px; word-break: break-all; }
 .meter { position: relative; height: 8px; background: var(--panel-2); border-radius: 4px; overflow: hidden; }
-.meter > div { height: 100%; background: linear-gradient(90deg, var(--ok), var(--warn) 45%, var(--bad)); }
+.meter > div { height: 100%; background: var(--ok); }
+.verdict.medium .meter > div { background: var(--warn); }
+.verdict.high .meter > div { background: var(--bad); }
 .meter .tick { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--bg); }
 .actions { display: grid; gap: 8px; }
 
