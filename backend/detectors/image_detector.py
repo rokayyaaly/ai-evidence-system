@@ -369,7 +369,23 @@ def analyze_image(data: bytes) -> dict:
     quality = jpeg_quality(img) if fmt == "JPEG" else None
     ela, heatmap = ela_check(rgb, quality)
     clone, clone_map = copy_move_check(rgb)
-    findings = [ela, noise_check(rgb), clone, *meta]
+    noise = noise_check(rgb)
+    findings = [ela, noise, clone, *meta]
+
+    # Neither of these is strong alone, but together they are typical of
+    # AI-generated or rendered images. Without a trained model this can
+    # only raise the result to "needs review", never prove anything.
+    no_noise = noise.value == "almost no sensor noise"
+    no_metadata = any(f.id == "metadata" and f.value == "none" for f in meta)
+    if no_noise and no_metadata:
+        findings.append(Finding(
+            "synthetic_hint", "Possible AI-generated or rendered image",
+            "no sensor noise and no camera metadata", 0.6, 0.4,
+            "Camera photos carry sensor noise and usually camera details. This image has "
+            "neither, which is common for AI-generated, rendered or heavily processed "
+            "images. It can also happen with screenshots or graphics, so treat it as a "
+            "reason to look closer, not as proof.",
+        ))
 
     result = combine(findings)
     result.update({
