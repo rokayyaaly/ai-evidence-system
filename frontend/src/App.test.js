@@ -10,10 +10,10 @@ beforeEach(() => {
 
 test("shows the landing page and the analyser", async () => {
   render(<App />);
-  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/tampered with/i);
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/know what is real/i);
   expect(screen.getByRole("button", { name: /^analyse evidence$/i })).toBeDisabled();
   expect(screen.getByRole("button", { name: /cloned boat/i })).toBeEnabled();
-  expect(screen.getByText(/Why we built this/i)).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: /forensics that supports your judgement/i })).toBeInTheDocument();
   expect(await screen.findByText(/up to 4 MB/i)).toBeInTheDocument();
 });
 

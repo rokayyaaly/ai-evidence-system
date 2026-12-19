@@ -5,7 +5,7 @@
       try {
         var t = localStorage.getItem("theme");
         if (t !== "light" && t !== "dark") {
-          t = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+          t = "light";
         }
         document.documentElement.setAttribute("data-theme", t);
       } catch (e) {}
@@ -14,7 +14,7 @@
     <link rel="icon" type="image/svg+xml" href="%PUBLIC_URL%/logo.svg" />
     <link rel="icon" href="%PUBLIC_URL%/favicon.ico" sizes="any" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#070b16" />
+    <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
       content="Forensic screening for images, audio and video evidence"
@@ -36,11 +36,11 @@
     -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <meta property="og:title" content="Evidence Authentication: is your evidence real?" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+    <meta property="og:title" content="Veritrace: is your evidence real?" />
     <meta property="og:description" content="Forensic screening for photos, video and audio: cloned objects, hidden cuts, edits and AI-generator traces." />
     <meta property="og:image" content="/showcase/clone-map.jpg" />
-    <title>Evidence Authentication</title>
+    <title>Veritrace | Media forensics you can verify</title>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>

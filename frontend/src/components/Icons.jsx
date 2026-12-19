@@ -96,3 +96,24 @@ export const MoonIcon = (p) => (
     <path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z" />
   </svg>
 );
+
+export const CheckCircleIcon = (p) => (
+  <svg {...base} {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M8.5 12.2l2.4 2.4 4.6-4.8" />
+  </svg>
+);
+
+export const SparkIcon = (p) => (
+  <svg {...base} {...p}>
+    <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z" />
+    <path d="M19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7L19 16z" />
+  </svg>
+);
+
+export const EyeIcon = (p) => (
+  <svg {...base} {...p}>
+    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+);

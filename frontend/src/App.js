@@ -6,55 +6,68 @@ import useTheme from "./useTheme";
 import {
   ArrowIcon,
   AudioIcon,
-  BoltIcon,
+  CheckCircleIcon,
+  EyeIcon,
   HashIcon,
   ImageIcon,
   LockIcon,
   MoonIcon,
-  ReportIcon,
-  ScanIcon,
+  ShieldIcon,
+  SparkIcon,
   SunIcon,
   UploadIcon,
   VideoIcon,
 } from "./components/Icons";
 
-const CHECKS = [
+const BAND = [
+  [ImageIcon, "Clone detection", "Finds objects copied, duplicated or hidden inside a photo."],
+  [SparkIcon, "AI-image detector", "A trained model looks for the pixel traces image generators leave."],
+  [AudioIcon, "Audio splice analysis", "Hears noise-floor jumps, inserted silence and cut clicks."],
+  [HashIcon, "Chain of custody", "Every file is fingerprinted with SHA-256 the moment it arrives."],
+];
+
+const PLATFORM = [
   {
     Icon: ImageIcon,
-    title: "Photos",
+    title: "Photo forensics",
+    text: "Copy-move detection, error level analysis, sensor-noise consistency and metadata inspection.",
+    note: "Clone maps and heatmaps show exactly where to look.",
     image: "/showcase/photo-analysis.jpg",
-    alt: "A photo fading into its error level analysis heatmap",
-    items: [
-      "Cloned regions: objects copied, duplicated or hidden",
-      "AI-generator traces (C2PA, Stable Diffusion, Midjourney…)",
-      "Editing software and date mismatches in metadata",
-      "Noise consistency and error level analysis",
-    ],
   },
   {
     Icon: VideoIcon,
-    title: "Video",
+    title: "Video integrity",
+    text: "Finds hidden cuts in footage that should be one take, frozen or duplicated frames and re-encoding traces.",
+    note: "A timeline marks every suspicious moment.",
     image: "/showcase/frames.jpg",
-    alt: "Frames sampled from a video clip, showing a sudden scene change",
-    items: [
-      "Hidden cuts in footage that should be one take",
-      "Duplicated frames covering removed footage",
-      "Cloned regions inside frames",
-      "Editing and re-encoding signatures",
-    ],
   },
   {
     Icon: AudioIcon,
-    title: "Audio",
+    title: "Audio authenticity",
+    text: "Detects background-noise jumps where recordings were joined, digital silence and splice clicks.",
+    note: "A spectrogram shows each edit point.",
     image: "/showcase/spectrogram.jpg",
-    alt: "Spectrogram of an edited recording",
-    items: [
-      "Background-noise jumps where audio was joined",
-      "Inserted digital silence",
-      "Splice clicks from cuts without crossfades",
-      "Upsampling from phone-quality sources",
-    ],
   },
+  {
+    Icon: SparkIcon,
+    title: "AI-generation detection",
+    text: "A neural network trained on real and AI-generated images, plus C2PA and generator metadata checks.",
+    note: "Its measured accuracy is shown with every result.",
+    image: "/showcase/ela-heatmap.jpg",
+  },
+];
+
+const STEPS = [
+  ["Upload", "Drop in a photo, video or recording. It is identified by its content, not its name."],
+  ["Fingerprint", "A SHA-256 hash and timestamp record exactly which file was received."],
+  ["Analyse", "Independent forensic checks and the AI detector run in a few seconds."],
+  ["Review", "Read a risk score, every finding in plain language and the visual evidence."],
+];
+
+const PRINCIPLES = [
+  ["Every finding is explained", "Each check says what it measured, what it found and why it matters."],
+  ["Limits are stated openly", "Reports say what a check cannot see, and how accurate the AI model is."],
+  ["People make the decision", "A score shows where to look. A qualified examiner confirms what matters."],
 ];
 
 const USES = [
@@ -94,6 +107,17 @@ const FAQ = [
   ],
 ];
 
+function Brand() {
+  return (
+    <a className="brand" href="#top">
+      <img className="brand-logo" src="/logo.svg" alt="" width="34" height="34" />
+      <span className="brand-name">
+        Veri<span className="brand-accent">trace</span>
+      </span>
+    </a>
+  );
+}
+
 export default function App() {
   const analyzer = useRef(null);
   const [theme, toggleTheme] = useTheme();
@@ -108,16 +132,11 @@ export default function App() {
     <>
       <nav className="nav no-print">
         <div className="container nav-inner">
-          <a className="brand" href="#top">
-            <img className="brand-logo" src="/logo.svg" alt="" width="36" height="36" />
-            <span className="brand-name">
-              <strong>Evidence</strong><span className="gradient-brand">Auth</span>
-            </span>
-          </a>
+          <Brand />
           <div className="nav-links">
+            <a href="#platform">Platform</a>
             <a href="#how">How it works</a>
-            <a href="#checks">What we check</a>
-            <a href="#about">About</a>
+            <a href="#trust">Built for trust</a>
             <a href="#faq">FAQ</a>
           </div>
           <button
@@ -128,8 +147,8 @@ export default function App() {
           >
             {theme === "light" ? <MoonIcon /> : <SunIcon />}
           </button>
-          <button className="btn primary small" onClick={() => scrollTo("analyze")}>
-            Analyse a file
+          <button className="btn dark small" onClick={() => scrollTo("analyze")}>
+            Analyse a file <ArrowIcon width={16} height={16} />
           </button>
         </div>
       </nav>
@@ -137,77 +156,133 @@ export default function App() {
       <header className="hero no-print" id="top">
         <div className="container hero-grid">
           <div className="hero-copy">
-            <span className="eyebrow">AI-assisted digital forensics</span>
+            <span className="pill"><span className="pill-dot" /> AI-powered media forensics</span>
             <h1>
-              Is your evidence <span className="gradient">real</span>, or has it been tampered with?
+              See what was changed.{" "}
+              <span className="accent">Know what is real.</span>
             </h1>
             <p className="lead">
-              Upload a photo, video or audio recording and get a forensic report in seconds:
-              cloned objects, hidden cuts, inserted silence, editing traces and AI-generator
-              fingerprints, each explained in plain language.
+              Veritrace checks photos, video and audio for cloned objects, hidden cuts, spliced
+              recordings and AI-generated content, and explains every finding in plain language
+              with a verifiable chain of custody.
             </p>
             <div className="hero-cta">
               <button className="btn primary" onClick={() => scrollTo("analyze")}>
-                Start analysing <ArrowIcon width={18} height={18} />
+                Start analysing <ArrowIcon width={16} height={16} />
               </button>
-              <button className="btn ghost" onClick={() => trySample(0)}>
+              <button className="btn outline" onClick={() => trySample(0)}>
                 Try a sample
               </button>
             </div>
-            <ul className="trust">
-              <li><LockIcon width={16} height={16} /> Files never stored</li>
-              <li><HashIcon width={16} height={16} /> SHA-256 chain of custody</li>
-              <li><BoltIcon width={16} height={16} /> Free, no sign-up</li>
+            <ul className="checks-inline">
+              <li><CheckCircleIcon /> Files never stored</li>
+              <li><CheckCircleIcon /> SHA-256 chain of custody</li>
+              <li><CheckCircleIcon /> Free, no sign-up</li>
             </ul>
           </div>
 
           <div className="hero-visual">
-            <CompareSlider
-              before="/showcase/tampered.jpg"
-              after="/showcase/clone-map.jpg"
-              beforeLabel="Submitted photo"
-              afterLabel="Analysis"
-              alt="A canal photo where one boat has been copied into the water"
-            />
-            <div className="float-card verdict-chip">
-              <span className="dot high" />
-              <div>
-                <strong>Likely manipulated</strong>
-                <span>Risk score 90 / 100</span>
+            <div className="workspace">
+              <div className="ws-bar">
+                <span className="ws-title"><span className="pill-dot" /> Case workspace</span>
+                <span className="ws-tag">Sample report</span>
+              </div>
+              <div className="ws-body">
+                <div className="ws-head">
+                  <div>
+                    <span className="ws-case">CASE 7F3A-91C2</span>
+                    <strong>canal-photo.jpg</strong>
+                  </div>
+                  <span className="status bad">Likely manipulated</span>
+                </div>
+                <CompareSlider
+                  before="/showcase/tampered.jpg"
+                  after="/showcase/clone-map.jpg"
+                  beforeLabel="Submitted photo"
+                  afterLabel="Clone map"
+                  alt="A canal photo where one boat has been copied into the water"
+                />
+                <div className="ws-stats">
+                  <div><span>Risk score</span><strong className="bad-text">90</strong></div>
+                  <div><span>Checks run</span><strong>5</strong></div>
+                  <div><span>Findings</span><strong>2</strong></div>
+                </div>
               </div>
             </div>
-            <div className="float-card finding-chip">
-              <strong>Cloned region found</strong>
-              <span>113 matching points share one shift: the boat on the right is a copy.</span>
+            <div className="custody-card">
+              <span className="custody-label">Custody trace</span>
+              <ol>
+                <li>File received</li>
+                <li>SHA-256 recorded</li>
+                <li>Checks complete</li>
+                <li>Report ready</li>
+              </ol>
             </div>
           </div>
         </div>
       </header>
 
-      <section className="stats no-print">
-        <div className="container stats-grid">
-          <div><strong>3</strong><span>media types</span></div>
-          <div><strong>12</strong><span>forensic checks</span></div>
-          <div><strong>SHA-256</strong><span>evidence hashing</span></div>
-          <div><strong>~3 s</strong><span>per analysis</span></div>
+      <section className="band no-print">
+        <div className="container band-grid">
+          <div className="band-intro">
+            <span className="kicker light">Forensics, not guesswork</span>
+            <h2>Every verdict should come with its evidence.</h2>
+          </div>
+          <div className="band-cards">
+            {BAND.map(([Icon, title, text]) => (
+              <div className="band-card" key={title}>
+                <Icon />
+                <strong>{title}</strong>
+                <p>{text}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
-      <section className="section no-print" id="how">
+      <section className="section no-print" id="platform">
+        <div className="container">
+          <div className="split-head">
+            <div>
+              <span className="kicker">The platform</span>
+              <h2>One report for every kind of digital evidence.</h2>
+            </div>
+            <p>
+              Veritrace combines classic forensic techniques with a trained AI detector, and
+              keeps the evidence behind each result visible. The images below are real output
+              from the analyser.
+            </p>
+          </div>
+          <div className="feature-grid">
+            {PLATFORM.map(({ Icon, title, text, note, image }, i) => (
+              <article className="feature" key={title}>
+                <div className="feature-top">
+                  <span className="feature-num">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="feature-icon"><Icon /></span>
+                </div>
+                <h3>{title}</h3>
+                <p>{text}</p>
+                <p className="feature-note">{note}</p>
+                <div className="feature-media">
+                  <img src={image} alt="" loading="lazy" />
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="section tinted no-print" id="how">
         <div className="container">
           <div className="section-head">
-            <span className="eyebrow">How it works</span>
-            <h2>From upload to forensic report in three steps</h2>
+            <span className="kicker">How it works</span>
+            <h2>From upload to report in four steps.</h2>
+            <p>Most files are analysed in a few seconds. Nothing is kept after the report is built.</p>
           </div>
           <div className="steps">
-            {[
-              [UploadIcon, "Upload", "Drop in a photo, video or recording. The file is identified by its content, not its name, and fingerprinted with SHA-256."],
-              [ScanIcon, "Analyse", "Independent forensic checks look for cloning, splices, cuts, inserted silence, editing software and AI-generation markers."],
-              [ReportIcon, "Review", "Get a risk score, every finding explained, visual evidence such as heatmaps and spectrograms, and an exportable report."],
-            ].map(([Icon, title, text], i) => (
+            {STEPS.map(([title, text], i) => (
               <div className="step" key={title}>
-                <div className="step-num">{i + 1}</div>
-                <div className="step-icon"><Icon /></div>
+                <span className="step-num">{String(i + 1).padStart(2, "0")}</span>
                 <h3>{title}</h3>
                 <p>{text}</p>
               </div>
@@ -216,59 +291,55 @@ export default function App() {
         </div>
       </section>
 
-      <section className="section alt no-print" id="checks">
-        <div className="container">
-          <div className="section-head">
-            <span className="eyebrow">What we check</span>
-            <h2>Built for every kind of digital evidence</h2>
-            <p>The images below are real output from the analyser, run on our sample files.</p>
-          </div>
-          <div className="check-grid">
-            {CHECKS.map(({ Icon, title, image, alt, items }) => (
-              <article className="check-card" key={title}>
-                <div className="check-media">
-                  <img src={image} alt={alt} loading="lazy" />
-                </div>
-                <div className="check-body">
-                  <h3><Icon /> {title}</h3>
-                  <ul>
-                    {items.map((t) => <li key={t}>{t}</li>)}
-                  </ul>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
       <section className="section" id="analyze">
         <div className="container">
           <div className="section-head no-print">
-            <span className="eyebrow">Analyse</span>
-            <h2>Check a file now</h2>
+            <span className="kicker">Analyse</span>
+            <h2>Check a file now.</h2>
             <p>Free and private. Results usually arrive within a few seconds.</p>
           </div>
           <Analyzer ref={analyzer} />
         </div>
       </section>
 
-      <section className="section alt no-print" id="about">
-        <div className="container about-grid">
+      <section className="section tinted no-print" id="trust">
+        <div className="container trust-grid">
+          <div className="quote-card">
+            <span className="quote-icon"><ShieldIcon /></span>
+            <div>
+              <span className="kicker light">Our principle</span>
+              <blockquote>"Show the evidence. State the limits. Leave the judgement to people."</blockquote>
+              <span className="quote-by">How Veritrace reports results</span>
+            </div>
+          </div>
           <div>
-            <span className="eyebrow">About</span>
-            <h2>Why we built this</h2>
-            <p>
+            <span className="kicker">Built for trust</span>
+            <h2>Forensics that supports your judgement.</h2>
+            <p className="muted">
               Editing tools and generative AI make convincing fakes easy to produce and hard to
-              spot by eye. Evidence Authentication gives anyone a fast first opinion on a
-              file, using the same techniques forensic examiners use: copy-move detection,
-              error level analysis, sensor-noise and audio-floor consistency, and metadata
-              inspection.
+              spot by eye. Veritrace gives anyone a fast, explained first opinion, using the same
+              techniques forensic examiners use.
             </p>
-            <p>
-              Every report records the file's cryptographic hash and the time it was received,
-              so you can later prove exactly which file was examined. We are honest about
-              limits: a score points to where to look; it is not a verdict.
-            </p>
+            <ul className="principles">
+              {PRINCIPLES.map(([title, text]) => (
+                <li key={title}>
+                  <CheckCircleIcon />
+                  <div>
+                    <strong>{title}</strong>
+                    <span>{text}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section className="section no-print" id="uses">
+        <div className="container">
+          <div className="section-head">
+            <span className="kicker">Who it's for</span>
+            <h2>Made for people who need to be sure.</h2>
           </div>
           <div className="use-grid">
             {USES.map((u) => (
@@ -284,11 +355,11 @@ export default function App() {
         </div>
       </section>
 
-      <section className="section no-print" id="faq">
+      <section className="section tinted no-print" id="faq">
         <div className="container narrow">
           <div className="section-head">
-            <span className="eyebrow">FAQ</span>
-            <h2>Common questions</h2>
+            <span className="kicker">FAQ</span>
+            <h2>Common questions.</h2>
           </div>
           <div className="faq">
             {FAQ.map(([q, a]) => (
@@ -301,19 +372,48 @@ export default function App() {
         </div>
       </section>
 
+      <section className="cta no-print">
+        <div className="container cta-inner">
+          <div>
+            <h2>Have a file you're not sure about?</h2>
+            <p>Get an explained forensic report in seconds. Free, private, no sign-up.</p>
+          </div>
+          <div className="hero-cta">
+            <button className="btn primary" onClick={() => scrollTo("analyze")}>
+              <UploadIcon width={16} height={16} /> Upload a file
+            </button>
+            <button className="btn outline-light" onClick={() => trySample(1)}>
+              <EyeIcon width={16} height={16} /> See a sample report
+            </button>
+          </div>
+        </div>
+      </section>
+
       <footer className="footer no-print">
         <div className="container footer-inner">
-          <a className="brand" href="#top">
-            <img className="brand-logo" src="/logo.svg" alt="" width="36" height="36" />
-            <span className="brand-name">
-              <strong>Evidence</strong><span className="gradient-brand">Auth</span>
-            </span>
-          </a>
-          <p>
-            Automated forensic screening. Results point to areas worth examining and are not
-            proof of authenticity or manipulation.
-          </p>
-          <p className="credits">Photos: Unsplash via Lorem Picsum. © {new Date().getFullYear()} Evidence Authentication.</p>
+          <div className="footer-brand">
+            <Brand />
+            <p>
+              Automated forensic screening. Results point to areas worth examining and are not
+              proof of authenticity or manipulation.
+            </p>
+          </div>
+          <div className="footer-links">
+            <strong>Product</strong>
+            <a href="#platform">Platform</a>
+            <a href="#how">How it works</a>
+            <a href="#analyze">Analyse a file</a>
+          </div>
+          <div className="footer-links">
+            <strong>Trust</strong>
+            <a href="#trust">Our principles</a>
+            <a href="#faq">FAQ</a>
+            <span className="footer-meta"><LockIcon width={14} height={14} /> Files never stored</span>
+          </div>
+        </div>
+        <div className="container footer-bottom">
+          <span>© {new Date().getFullYear()} Veritrace</span>
+          <span>Photos: Unsplash via Lorem Picsum</span>
         </div>
       </footer>
     </>

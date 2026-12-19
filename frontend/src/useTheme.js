@@ -5,7 +5,7 @@ const KEY = "theme";
 function initialTheme() {
   const saved = typeof localStorage !== "undefined" && localStorage.getItem(KEY);
   if (saved === "light" || saved === "dark") return saved;
-  return window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  return "light";
 }
 
 // Light/dark theme: follows the system setting until the visitor picks one,
@@ -16,7 +16,7 @@ export default function useTheme() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", theme === "light" ? "#f7f9fc" : "#070b16");
+      ?.setAttribute("content", theme === "light" ? "#ffffff" : "#07101f");
   }, [theme]);
 
   const toggle = () =>

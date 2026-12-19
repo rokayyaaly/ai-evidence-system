@@ -1,6 +1,6 @@
 {
-  "short_name": "Evidence",
-  "name": "Evidence Authentication",
+  "short_name": "Veritrace",
+  "name": "Veritrace: media forensics",
   "icons": [
     {
       "src": "favicon.ico",
@@ -20,6 +20,6 @@
   ],
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#070b16",
-  "background_color": "#070b16"
+  "theme_color": "#ffffff",
+  "background_color": "#ffffff"
 }

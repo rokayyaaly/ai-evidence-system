@@ -1,4 +1,4 @@
-# AI Evidence Authentication System
+# Veritrace: AI evidence authentication
 
 Upload an image, audio recording or video and get a forensic screening report:
 a risk score, the individual checks behind it, visual aids for a human

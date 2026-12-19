@@ -1,6 +1,6 @@
 # Frontend
 
-React app for the evidence authentication system. See the
+React app for Veritrace, the evidence authentication system. See the
 [main README](../README.md) for setup, configuration and deployment.
 
 ```bash
