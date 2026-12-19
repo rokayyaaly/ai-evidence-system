@@ -44,7 +44,7 @@ def _spectrogram_image(spec: np.ndarray) -> str:
     db = _db(spec.T[::-1])  # low frequencies at the bottom
     top = np.percentile(db, 99.5)
     img = np.clip((db - (top - 80)) / 80.0 * 255.0, 0, 255).astype(np.uint8)
-    img = cv2.resize(img, (min(1200, max(300, img.shape[1])), 256), interpolation=cv2.INTER_AREA)
+    img = cv2.resize(img, (min(1200, max(900, img.shape[1])), 256), interpolation=cv2.INTER_LINEAR)
     color = cv2.applyColorMap(img, cv2.COLORMAP_INFERNO)
     ok, buf = cv2.imencode(".jpg", color, [cv2.IMWRITE_JPEG_QUALITY, 85])
     return "data:image/jpeg;base64," + base64.b64encode(buf.tobytes()).decode() if ok else ""

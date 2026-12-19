@@ -208,47 +208,63 @@ def copy_move_check(rgb: Image.Image) -> tuple[Finding, str]:
             p, q = q, p  # count A->B and B->A once
         pairs.append((p, q))
 
-    # Group matches by displacement (8 px bins, neighbours merged), then keep
-    # separate peaks. A clone gives one dominant peak; repeating patterns
-    # such as windows or tiles give several similar ones.
+    # Group matches by displacement (8 px bins, neighbours merged) and take
+    # the strongest separate peaks.
     bins: dict[tuple[int, int], list] = {}
     for p, q in pairs:
         d = np.round((q - p) / 8.0).astype(int)
         bins.setdefault((int(d[0]), int(d[1])), []).append((p, q))
     totals = {k: sum(len(bins.get((k[0] + i, k[1] + j), [])) for i in (-1, 0, 1) for j in (-1, 0, 1))
               for k in bins}
-    peaks: list[tuple[tuple[int, int], int]] = []
+    peaks: list[tuple[int, int]] = []
     for k in sorted(totals, key=totals.get, reverse=True):
-        if all(max(abs(k[0] - o[0]), abs(k[1] - o[1])) > 2 for o, _ in peaks):
-            peaks.append((k, totals[k]))
-        if len(peaks) == 2:
+        if all(max(abs(k[0] - o[0]), abs(k[1] - o[1])) > 2 for o in peaks):
+            peaks.append(k)
+        if len(peaks) == 4:
             break
 
-    best = peaks[0][1] if peaks else 0
-    runner_up = peaks[1][1] if len(peaks) > 1 else 0
-    dominance = best / max(runner_up, 1)
-    suspicion = ramp(best, 20, 45) * ramp(dominance, 2.0, 4.0)
+    def members(k):
+        return [pq for i in (-1, 0, 1) for j in (-1, 0, 1) for pq in bins.get((k[0] + i, k[1] + j), [])]
+
+    def repeating_pattern(group) -> bool:
+        """True when the matches look like a repeating pattern, not a clone.
+
+        A cloned object is compact and moved by more than its own size. In a
+        row of windows or tiles the shift is one period while the matched
+        points spread along the whole row, i.e. much wider than the shift.
+        """
+        src = np.array([p for p, _ in group])
+        shift = np.linalg.norm(np.median(np.array([q - p for p, q in group]), axis=0))
+        return float(src.std(axis=0).max()) > 0.5 * shift
+
+    best, best_group, repeating = 0, [], 0
+    for k in peaks:
+        group = members(k)
+        if repeating_pattern(group):
+            repeating = max(repeating, len(group))
+            continue
+        if len(group) > best:
+            best, best_group = len(group), group
+    suspicion = ramp(best, 20, 45)
 
     visual = ""
-    if suspicion > 0 and peaks:
-        k = peaks[0][0]
+    if suspicion > 0:
         canvas = cv2.cvtColor(arr, cv2.COLOR_RGB2BGR) // 2 + 40
-        for i in (-1, 0, 1):
-            for j in (-1, 0, 1):
-                for p, q in bins.get((k[0] + i, k[1] + j), []):
-                    a, b = tuple(int(v) for v in p), tuple(int(v) for v in q)
-                    cv2.line(canvas, a, b, (80, 200, 255), 1, cv2.LINE_AA)
-                    cv2.circle(canvas, a, 3, (0, 220, 120), -1)
-                    cv2.circle(canvas, b, 3, (60, 60, 255), -1)
+        for p, q in best_group:
+            a, b = tuple(int(v) for v in p), tuple(int(v) for v in q)
+            cv2.line(canvas, a, b, (80, 200, 255), 1, cv2.LINE_AA)
+            cv2.circle(canvas, a, 3, (0, 220, 120), -1)
+            cv2.circle(canvas, b, 3, (60, 60, 255), -1)
         visual = _data_url(canvas)
 
     finding = Finding(
         "copy_move", label,
-        f"{best} matching points share one shift (next pattern: {runner_up})",
+        f"{best} matching points share one shift"
+        + (f" ({repeating} more in a repeating pattern, ignored)" if repeating else ""),
         suspicion, 0.85,
         "Many matching points shifted by the same amount means a region was copied "
         "elsewhere in the image, e.g. to hide or duplicate an object. Repeating "
-        "patterns (windows, tiles) are discounted because they produce several shifts.",
+        "patterns such as rows of windows or tiles are recognised and ignored.",
     )
     return finding, visual
 

@@ -95,7 +95,7 @@ def _analyze_path(path: str, data: bytes) -> dict:
     pad = 7
     padded = np.pad(d, pad, mode="edge")
     local = np.array([np.median(padded[k:k + 2 * pad + 1]) for k in range(len(d))])
-    cut_idx = np.where((d > 25) & (d > 5 * (local + 1.0)))[0]
+    cut_idx = np.where((d > 20) & (d > 3.5 * (local + 1.0)))[0]
     cut_times = [round((k + 1) / fps_eff, 2) for k in cut_idx]
 
     # Frozen frames amid motion.
