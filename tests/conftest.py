@@ -115,8 +115,16 @@ def no_ai_model(tmp_path_factory, monkeypatch):
     monkeypatch.setenv("AI_MODEL_PATH", str(tmp_path_factory.mktemp("nomodel") / "none.onnx"))
     monkeypatch.delenv("AI_MODEL_URL", raising=False)
     ai_model._state.update(loaded=False, session=None, meta=None, error=None)
+    from backend.detectors import splice_model, voice_model
+    none_dir = tmp_path_factory.mktemp("nomodels")
+    for mod, env in ((splice_model, "SPLICE_MODEL"), (voice_model, "VOICE_MODEL")):
+        monkeypatch.setenv(f"{env}_PATH", str(none_dir / "none.onnx"))
+        monkeypatch.delenv(f"{env}_URL", raising=False)
+        mod.MODEL.reset()
     yield
     ai_model._state.update(loaded=False, session=None, meta=None, error=None)
+    splice_model.MODEL.reset()
+    voice_model.MODEL.reset()
 
 
 @pytest.fixture
@@ -125,5 +133,7 @@ def client(tmp_path, monkeypatch):
 
     from backend import config
     monkeypatch.setattr(config, "EVIDENCE_DIR", str(tmp_path / "evidence"))
-    from backend.app import app
-    return TestClient(app)
+    from backend import app as app_module
+    from backend.ratelimit import RateLimiter
+    monkeypatch.setattr(app_module, "limiter", RateLimiter("0"))   # tests opt in to limits
+    return TestClient(app_module.app)

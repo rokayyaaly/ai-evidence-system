@@ -1,23 +1,24 @@
-# AI image detector model
+# Trained models
 
-Put the two files produced by the Kaggle notebook
-([training/ai_detector_kaggle.ipynb](../training/ai_detector_kaggle.ipynb)) here:
+Each model is a pair of files produced by its Kaggle notebook in [training/](../training/):
 
-```
-models/ai_detector.onnx   the network (~16 MB for EfficientNet-B0)
-models/ai_detector.json   its settings: input size, normalisation, threshold, test accuracy
-```
+| Files | Notebook | Used for |
+|---|---|---|
+| `ai_detector.onnx` + `.json` | `ai_detector_kaggle.ipynb` | AI-generated images (installed) |
+| `splice_detector.onnx` + `.json` | `splice_detector_kaggle.ipynb` | pasted-in / painted-over regions, with a heatmap |
+| `voice_detector.onnx` + `.json` | `voice_detector_kaggle.ipynb` | synthetic / AI-cloned speech |
 
-Then commit and push. Vercel redeploys and `/api/health` shows
-`"ai_model": {"installed": true, ...}`. Without these files the site works as before,
-just without the model's opinion.
+Put both files of a model here, commit and push. Vercel redeploys and `/api/health` shows
+`"<name>_model": {"installed": true, ...}`. A missing model is skipped; the rest of the analysis
+runs as before.
 
-**Size budget (Vercel, 250 MB):** the model runs on OpenCV's built-in `cv2.dnn`, which the
-project already uses, so it adds no Python packages, only the `.onnx` file. Keep the model
-under ~50 MB. For a bigger model, don't commit it: upload it somewhere public (e.g. a GitHub
-release or Hugging Face) and set the Vercel environment variable `AI_MODEL_URL` to the `.onnx`
-link (the `.json` must sit next to it with the same name). It is downloaded once per server
-instance into `/tmp`.
+**Size:** the models run on OpenCV's built-in `cv2.dnn`, which the project already uses, so they
+add no Python packages, only the `.onnx` files (about 16–18 MB each). If the Vercel function
+gets too big, don't commit a model: upload it somewhere public (e.g. a GitHub release or Hugging
+Face) and set `AI_MODEL_URL`, `SPLICE_MODEL_URL` or `VOICE_MODEL_URL` to the `.onnx` link (the
+`.json` must sit next to it with the same name). It is downloaded once per server instance into
+`/tmp`.
 
-**Safety:** the model's weight in the risk score follows the accuracy recorded in the `.json`:
-full weight at 85% or higher, half at 75–85%, and below 75% it is shown but not counted.
+**Safety:** a model's weight in the risk score follows the accuracy recorded in its `.json`
+(the field-test accuracy on your own files when present): full weight at 85% or higher, reduced
+at 75–85%, and below 75% the result is shown but not counted.

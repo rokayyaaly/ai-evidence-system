@@ -174,10 +174,15 @@ def ai_model_finding(rgb: np.ndarray, label: str = "AI-generated image (trained 
         return None
     _, meta = _load()
     t = float(meta["threshold"])
-    acc = meta.get("metrics", {}).get("accuracy")
+    metrics = meta.get("metrics", {})
     data = meta.get("dataset")
+    # Accuracy on the owner's own photos (field test) reflects real uploads best: prefer it.
+    acc = metrics.get("field_accuracy", metrics.get("accuracy"))
     trust = ""
-    if acc is not None:
+    if "field_accuracy" in metrics:
+        trust = (f" On a separate set of {metrics.get('n_field', 'everyday')} real-world test images the "
+                 f"model was right {acc * 100:.0f}% of the time.")
+    elif acc is not None:
         trust = f" On its test set{f' ({data})' if data else ''} the model was right {acc * 100:.0f}% of the time."
     # A weak model must not drive the verdict: its weight follows its measured accuracy.
     # Test-set accuracy overstates real-world accuracy (photos unlike the training data

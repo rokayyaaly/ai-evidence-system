@@ -23,3 +23,7 @@ ALLOWED_ORIGINS = [
     ).split(",")
     if o.strip()
 ]
+
+# Fair-use limit on analyses per client IP: "<requests>/<seconds>", or "0" to turn it off.
+# Counted in memory per server instance (best effort on serverless hosting).
+RATE_LIMIT = os.getenv("RATE_LIMIT", "30/600")

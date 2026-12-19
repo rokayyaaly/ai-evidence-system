@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { downloadReportPdf } from "./reportPdf";
 
 const VISUAL_TITLES = {
   ela_heatmap: "Error level analysis heatmap",
   copy_move_map: "Cloned regions (matched points)",
+  splice_heatmap: "Possible pasted-in regions",
   frames: "Sampled frames",
   spectrogram: "Spectrogram",
 };
@@ -12,6 +14,8 @@ const VISUAL_NOTES = {
     "Bright areas recompress differently. Look for bright patches that do not follow edges or texture.",
   copy_move_map:
     "Lines join points that appear twice in the image with the same shift (green: source, red: copy).",
+  splice_heatmap:
+    "A trained model's estimate of where content may have been pasted in. Red marks the most likely areas.",
   frames: "Frames sampled evenly through the clip.",
   spectrogram:
     "Time runs left to right, pitch bottom to top. Look for sudden changes in the background texture.",
@@ -73,6 +77,7 @@ function Finding({ f }) {
 
 export default function Report({ report }) {
   const [copied, setCopied] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
   const { analysis, file } = report;
   const visuals = analysis.visuals || {};
 
@@ -81,9 +86,18 @@ export default function Report({ report }) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `evidence-report-${report.case_id.slice(0, 8)}.json`;
+    a.download = `veritrace-report-${report.case_id.slice(0, 8)}.json`;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const downloadPdf = async () => {
+    setPdfBusy(true);
+    try {
+      await downloadReportPdf(report);
+    } finally {
+      setPdfBusy(false);
+    }
   };
 
   const copyHash = async () => {
@@ -119,8 +133,11 @@ export default function Report({ report }) {
           </div>
         </div>
         <div className="actions no-print">
+          <button className="primary-action" onClick={downloadPdf} disabled={pdfBusy}>
+            {pdfBusy ? "Preparing PDF…" : "Download PDF"}
+          </button>
           <button onClick={download}>Download JSON</button>
-          <button onClick={() => window.print()}>Print / PDF</button>
+          <button onClick={() => window.print()}>Print</button>
         </div>
       </section>
 

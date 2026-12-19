@@ -22,6 +22,8 @@ import numpy as np
 from PIL import ExifTags, Image, ImageOps
 
 from .ai_model import ai_model_finding
+from .c2pa_reader import read_c2pa, remote_manifest_url
+from .splice_model import splice_model_finding
 from .scoring import Finding, combine, ramp
 
 Image.MAX_IMAGE_PIXELS = 60_000_000  # refuse decompression bombs
@@ -270,6 +272,66 @@ def copy_move_check(rgb: Image.Image) -> tuple[Finding, str]:
     return finding, visual
 
 
+VERIFY_NOTE = (
+    " The manifest's signature is not verified here; check it at "
+    "contentcredentials.org/verify. Credentials can be stripped, so their absence proves nothing."
+)
+PLAIN_ACTIONS = {"c2pa.created", "c2pa.opened", "c2pa.placed", "c2pa.published", "c2pa.converted",
+                 "c2pa.transcoded", "c2pa.repackaged"}
+
+
+def _mime(raw: bytes) -> str:
+    if raw[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png"
+    if raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+        return "image/webp"
+    return "image/jpeg"
+
+
+def c2pa_finding(raw: bytes) -> Finding | None:
+    """Decode Content Credentials (C2PA) and turn them into a finding."""
+    info = read_c2pa(raw, _mime(raw))
+    if info is None:
+        url = remote_manifest_url(raw)
+        if not url:
+            return None
+        return Finding(
+            "c2pa_remote", "Content Credentials (online)", "manifest stored online", 0.0, 0.3,
+            f"The file points to Content Credentials stored online ({url}). Open "
+            "contentcredentials.org/verify and upload the file to see who made it and how it was edited.",
+        )
+    made_with = info.generator or (info.software[0] if info.software else None)
+    who = f" by {made_with}" if made_with else ""
+    status = ""
+    if info.verified is True:
+        status = " The signature was verified."
+    elif info.verified is False:
+        status = f" Signature problems: {', '.join(info.validation_errors[:3])}."
+    note = status if info.verified is not None else VERIFY_NOTE
+    if info.ai_generated:
+        trained = any("trained" in s.lower() for s in info.source_types)
+        tool = f" (tool: {made_with})" if made_with else ""
+        return Finding(
+            "c2pa_ai", "Content Credentials: AI content", f"{info.ai_generated}{tool}",
+            1.0 if trained else 0.6, 0.95,
+            "The file's signed provenance manifest (C2PA) declares that the content was "
+            f"{info.ai_generated}{tool}." + note,
+        )
+    edits = [a.removeprefix("c2pa.").replace("_", " ") for a in info.actions if a not in PLAIN_ACTIONS]
+    if edits:
+        return Finding(
+            "c2pa", "Content Credentials: edits recorded", ", ".join(dict.fromkeys(edits)),
+            0.25, 0.4,
+            f"The file's provenance manifest (C2PA) was written{who} and records these edits: "
+            f"{', '.join(dict.fromkeys(edits))}. Disclosed edits are not tampering, but the "
+            "original may differ from what you see." + note,
+        )
+    return Finding(
+        "c2pa", "Content Credentials (C2PA)", f"created{who}" if who else "present", 0.0, 0.3,
+        f"The file carries a provenance manifest (C2PA){who} with no recorded edits." + note,
+    )
+
+
 def metadata_check(img: Image.Image, raw: bytes) -> list[Finding]:
     findings = []
     texts = []
@@ -298,17 +360,23 @@ def metadata_check(img: Image.Image, raw: bytes) -> list[Finding]:
     c2pa = b"c2pa" in raw_lower or b"jumbf" in raw_lower
 
     ai_hits = sorted({m for m in AI_MARKERS if m in haystack or m.encode() in raw_lower})
+    credentials = c2pa_finding(raw)
+    if credentials:
+        findings.append(credentials)
+        if credentials.id == "c2pa_ai":
+            # the manifest already explains these; keep only markers found elsewhere
+            ai_hits = [m for m in ai_hits if "algorithmicmedia" not in m and m != "c2pa"]
     if ai_hits:
         findings.append(Finding(
             "ai_metadata", "AI-generation markers", ", ".join(ai_hits), 1.0, 0.95,
             "The file's metadata names an AI image generator or declares the content "
             "as AI-made. Metadata can be removed, so absence proves nothing.",
         ))
-    elif c2pa:
+    elif c2pa and not credentials:
         findings.append(Finding(
             "c2pa", "Content Credentials (C2PA)", "present", 0.2, 0.5,
-            "The file carries a C2PA provenance manifest. Verify it with a C2PA tool "
-            "(e.g. contentcredentials.org/verify) to see its full edit history.",
+            "The file carries a C2PA provenance manifest that could not be decoded here. "
+            "Verify it at contentcredentials.org/verify to see its full edit history.",
         ))
 
     # Editors are read only from fields that name the program that wrote the
@@ -377,6 +445,12 @@ def analyze_image(data: bytes) -> dict:
     if model is not None:
         findings.append(model)
 
+    splice_map = ""
+    splice = splice_model_finding(np.asarray(rgb))
+    if splice is not None:
+        findings.append(splice[0])
+        splice_map = splice[1]
+
     # Neither of these is strong alone, but together they are typical of
     # AI-generated or rendered images. Without a trained model this can
     # only raise the result to "needs review", never prove anything.
@@ -397,6 +471,7 @@ def analyze_image(data: bytes) -> dict:
         "kind": "image",
         "properties": {"format": fmt, "width": width, "height": height, "mode": img.mode,
                        "jpeg_quality": quality},
-        "visuals": {k: v for k, v in (("ela_heatmap", heatmap), ("copy_move_map", clone_map)) if v},
+        "visuals": {k: v for k, v in (("ela_heatmap", heatmap), ("copy_move_map", clone_map),
+                                      ("splice_heatmap", splice_map)) if v},
     })
     return result

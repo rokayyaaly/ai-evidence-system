@@ -21,6 +21,7 @@ import numpy as np
 import soundfile as sf
 
 from .scoring import Finding, combine, ramp
+from .voice_model import voice_model_finding
 
 MAX_SECONDS = 600
 
@@ -140,6 +141,10 @@ def analyze_audio(data: bytes, ext: str = ".wav") -> dict:
         "a lower-quality source (e.g. a phone call), so it is not the original file."
         if narrow else "The bandwidth matches the file's sample rate.",
     ))
+
+    voice = voice_model_finding(x, sr)
+    if voice is not None:
+        findings.append(voice)
 
     peak = float(np.max(np.abs(x)))
     clipped = float(np.mean(np.abs(x) >= 0.999))

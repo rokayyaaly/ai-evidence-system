@@ -408,6 +408,7 @@ export default function App() {
             <strong>Trust</strong>
             <a href="#trust">Our principles</a>
             <a href="#faq">FAQ</a>
+            <a href="/privacy.html">Privacy</a>
             <span className="footer-meta"><LockIcon width={14} height={14} /> Files never stored</span>
           </div>
         </div>

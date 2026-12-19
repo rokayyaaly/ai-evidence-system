@@ -283,7 +283,9 @@ button { font: inherit; color: inherit; }
 .sample-icon { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--tint); color: var(--accent); flex: none; }
 .sample-icon svg { width: 20px; height: 20px; }
 .fineprint { font-size: 12.5px !important; margin: 0 !important; }
+.fineprint a { color: var(--accent); font-weight: 600; }
 
+.notice { background: var(--tint); border: 1px solid var(--line); color: var(--text); padding: 10px 12px; border-radius: 10px; font-size: 14px; }
 .error { background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.4); color: var(--error-text); padding: 10px 12px; border-radius: 10px; font-size: 14px; }
 
 .progress { display: flex; gap: 16px; align-items: center; }
@@ -298,6 +300,9 @@ button { font: inherit; color: inherit; }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
 .report button { border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); padding: 9px 14px; cursor: pointer; }
 .report button:hover { border-color: var(--accent); }
+.report button.primary-action { background: var(--btn); color: var(--btn-text); border-color: transparent; font-weight: 600; }
+.report button.primary-action:hover:not(:disabled) { background: var(--btn-hover); }
+.report button:disabled { opacity: 0.6; cursor: wait; }
 .report button.link { border: none; background: none; color: var(--accent); padding: 0 0 0 8px; font-size: 12px; }
 .verdict { display: grid; grid-template-columns: auto 1fr auto; gap: 22px; align-items: center; border-left: 5px solid var(--ok); }
 .verdict.medium { border-left-color: var(--warn); }

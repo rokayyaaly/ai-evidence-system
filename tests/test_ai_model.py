@@ -127,3 +127,14 @@ def test_weak_models_count_less(installed_model, accuracy, weight):
     ai_model._state.update(loaded=False, session=None, meta=None, error=None)
     f = finding(analyze_bytes(_png(230)), "ai_model")
     assert f["weight"] == weight
+
+
+def test_field_accuracy_takes_precedence(installed_model):
+    meta = installed_model.with_suffix(".json")
+    data = json.loads(meta.read_text())
+    data["metrics"].update(accuracy=0.98, field_accuracy=0.8, n_field=40)
+    meta.write_text(json.dumps(data))
+    ai_model._state.update(loaded=False, session=None, meta=None, error=None)
+    f = finding(analyze_bytes(_png(230)), "ai_model")
+    assert f["weight"] == 0.5
+    assert "40 real-world test images" in f["detail"]

@@ -49,6 +49,17 @@ Two ways to tell the notebook which image is which:
 
 Avoid **CIFAKE** (32×32 pixels): images that small teach the model nothing useful about full-size
 uploads.
+
+**Add everyday real photos.** Most AI-vs-real datasets use polished stock photos as "real", so a model
+trained only on them flags ordinary phone photos. Add a dataset of everyday photos, such as **COCO 2017**
+or **Flickr30k** (search Kaggle for those names), and list its folder in `EXTRA_REAL_DIRS`: every image
+under it counts as real, whatever its folder names are.
+
+**Test on your own photos (strongly recommended).** Make a small Kaggle dataset with two folders,
+`real/` (20+ of your own phone photos, including some sent through WhatsApp) and `ai/` (20+ images you
+made with current generators), add it as an input and set `FIELD_TEST_DIR`. Those images are never used
+for training; the notebook reports the model's accuracy on them, which is the best guide to how it
+will do on real uploads.
 """)
 
 code(r"""
@@ -67,7 +78,15 @@ CSV_IMAGE_ROOT = None                # folder the paths are relative to (default
 REAL_WORDS = {"real", "human", "authentic", "original", "nature", "photo", "photos", "0_real"}
 AI_WORDS = {"fake", "ai", "ai_generated", "aigenerated", "generated", "synthetic", "1_fake"}
 
+# whole folders whose images are all real / all AI-generated, whatever their folder names
+EXTRA_REAL_DIRS = []                 # e.g. ["/kaggle/input/coco-2017-dataset"]
+EXTRA_AI_DIRS = []
+
+# your own test images: a folder with real/ and ai/ subfolders (never used for training)
+FIELD_TEST_DIR = None                # e.g. "/kaggle/input/my-field-test"
+
 MAX_IMAGES_PER_CLASS = 40_000        # cap so training fits in a Kaggle session
+SOCIAL_AUG_PROB = 0.5                # share of training images passed through a WhatsApp-like resize + JPEG
 EPOCHS = 6
 BATCH_SIZE = 64
 LR = 3e-4
@@ -108,7 +127,20 @@ md("## 2. Find and label the images")
 code(r"""
 EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 
+def under(p: Path, dirs):
+    return any(Path(d) in p.parents for d in dirs)
+
+def source_of(p: Path):
+    try:
+        return p.relative_to(DATA_ROOT).parts[0]       # the Kaggle dataset the image came from
+    except ValueError:
+        return "?"
+
 def label_from_path(p: Path):
+    if under(p, EXTRA_REAL_DIRS):
+        return 0
+    if under(p, EXTRA_AI_DIRS):
+        return 1
     parts = [x.lower() for x in p.parts[:-1]]
     for part in reversed(parts):            # nearest folder wins
         if part in AI_WORDS:
@@ -128,6 +160,8 @@ else:
     rows, unlabeled = [], 0
     for p in Path(DATA_ROOT).rglob("*"):
         if p.suffix.lower() in EXTS:
+            if FIELD_TEST_DIR and under(p, [FIELD_TEST_DIR]):
+                continue                       # kept apart for the field test
             y = label_from_path(p)
             if y is None:
                 unlabeled += 1
@@ -135,6 +169,10 @@ else:
                 rows.append((str(p), y))
     df = pd.DataFrame(rows, columns=["path", "label"])
     print(f"images without a recognised real/AI folder: {unlabeled}")
+
+df["source"] = [source_of(Path(p)) for p in df["path"]]
+print("\nimages per dataset and class:")
+print(df.groupby(["source", "label"]).size().unstack(fill_value=0).rename(columns={0: "real", 1: "AI"}))
 
 df = df[df["path"].map(os.path.exists)].drop_duplicates("path")
 print(df["label"].value_counts().rename({0: "real", 1: "AI"}))
@@ -147,9 +185,22 @@ for y, name in [(0, "real"), (1, "AI")]:
 """)
 
 code(r"""
-# Balance and cap the classes, then split: train / calibration (picks the threshold) / test (final score)
-df = pd.concat([g.sample(min(len(g), MAX_IMAGES_PER_CLASS), random_state=SEED)
-                for _, g in df.groupby("label")]).reset_index(drop=True)
+# Balance and cap the classes, sharing each class's quota fairly between datasets so one big
+# dataset can't dominate; then split: train / calibration (picks the threshold) / test (final score)
+if "source" not in df:
+    df["source"] = "csv"
+
+def fair_sample(g, cap):
+    sizes = g.groupby("source").size().sort_values()
+    take, left = {}, cap
+    for i, (src, n) in enumerate(sizes.items()):
+        take[src] = min(n, left // (len(sizes) - i))
+        left -= take[src]
+    return pd.concat([g[g.source == s].sample(k, random_state=SEED) for s, k in take.items()])
+
+per_class = min(MAX_IMAGES_PER_CLASS, df.label.value_counts().min())
+df = pd.concat([fair_sample(g, per_class) for _, g in df.groupby("label")]).reset_index(drop=True)
+print(df.groupby(["source", "label"]).size().unstack(fill_value=0).rename(columns={0: "real", 1: "AI"}))
 train_df, rest = train_test_split(df, test_size=0.2, stratify=df.label, random_state=SEED)
 calib_df, test_df = train_test_split(rest, test_size=0.5, stratify=rest.label, random_state=SEED)
 print(f"train {len(train_df)}  calibration {len(calib_df)}  test {len(test_df)}")
@@ -172,6 +223,10 @@ The website looks at **crops at the image's own resolution** (resizing wipes out
 patterns image generators leave), so training does the same. Both classes are randomly re-saved as
 JPEG and sometimes downscaled: otherwise the model can "cheat" by learning that, say, AI images are
 PNGs and real ones are JPEGs, and then fail on real uploads.
+
+Half of the training images also go through a **"social media" pass** like WhatsApp, Instagram or a
+screenshot would do: shrink the long side to 1080–2048 px, sometimes blur a little, then JPEG at quality
+50–90, sometimes twice. That is what most uploaded photos have been through.
 """)
 
 code(r"""
@@ -193,12 +248,31 @@ def to_tensor(img):
     a = (np.asarray(img, np.float32) / 255.0 - MEAN) / STD
     return torch.from_numpy(a.transpose(2, 0, 1).copy())
 
+def social(img, long_side=None, q=None, double=None):
+    # what messaging apps do to a photo: downscale + (re)compress
+    long_side = long_side or random.choice([1080, 1280, 1600, 1600, 2048])
+    if max(img.size) > long_side:
+        s = long_side / max(img.size)
+        img = img.resize((max(32, round(img.width * s)), max(32, round(img.height * s))), Image.BILINEAR)
+    if q is None and random.random() < 0.2:
+        from PIL import ImageFilter
+        img = img.filter(ImageFilter.GaussianBlur(random.uniform(0.3, 0.8)))
+    img = jpeg(img, q or random.randint(50, 90))
+    if double if double is not None else random.random() < 0.3:
+        img = jpeg(img, random.randint(60, 90) if q is None else q)
+    return img
+
 def train_transform(img):
+    if random.random() < SOCIAL_AUG_PROB:
+        return finish_crop(social(img))
     if random.random() < 0.3:                       # uploads are often downscaled
         s = random.uniform(0.5, 1.0)
         img = img.resize((max(32, int(img.width * s)), max(32, int(img.height * s))), Image.BICUBIC)
     if random.random() < 0.7:                       # ...and re-compressed
         img = jpeg(img, random.randint(60, 100))
+    return finish_crop(img)
+
+def finish_crop(img):
     img = ensure_min_side(img)
     x = random.randint(0, img.width - IMG_SIZE); y = random.randint(0, img.height - IMG_SIZE)
     img = img.crop((x, y, x + IMG_SIZE, y + IMG_SIZE))
@@ -234,6 +308,8 @@ class Images(Dataset):
             x = to_tensor(center_crop(img))
         elif self.mode == "five_jpeg75":
             x = five_crops(jpeg(img, 75))
+        elif self.mode == "five_social":
+            x = five_crops(social(img, long_side=1600, q=70, double=False))
         else:
             x = five_crops(img)
         return x, torch.tensor(self.labels[i], dtype=torch.float32)
@@ -322,10 +398,43 @@ metrics = {
 }
 p_j, y_j = predict_five(test_df, "five_jpeg75")
 metrics["accuracy_after_jpeg75"] = float(accuracy_score(y_j, p_j > THRESHOLD))
+p_s, y_s = predict_five(test_df, "five_social")
+metrics["accuracy_after_social"] = float(accuracy_score(y_s, p_s > THRESHOLD))   # 1600 px + JPEG 70, like WhatsApp
 
 print(json.dumps(metrics, indent=2))
 print("confusion matrix [[real->real, real->AI], [AI->real, AI->AI]]:")
 print(confusion_matrix(y_test, pred))
+""")
+
+md(r"""
+## 5b. Field test on your own images
+
+The test split comes from the same datasets as the training data, so it flatters the model. Your own
+photos are the honest test. Set `FIELD_TEST_DIR` (a folder with `real/` and `ai/` subfolders) to run it.
+""")
+
+code(r"""
+if FIELD_TEST_DIR:
+    rows = []
+    for p in Path(FIELD_TEST_DIR).rglob("*"):
+        if p.suffix.lower() in EXTS:
+            names = {x.lower() for x in p.parts[:-1]}
+            y = 1 if names & (AI_WORDS | {"ai"}) else 0 if names & (REAL_WORDS | {"real"}) else None
+            if y is not None:
+                rows.append((str(p), y))
+    field_df = pd.DataFrame(rows, columns=["path", "label"])
+    print(field_df.label.value_counts().rename({0: "real", 1: "AI"}))
+    p_f, y_f = predict_five(field_df)
+    field_df["p_ai"] = p_f
+    metrics["field_accuracy"] = float(accuracy_score(y_f, p_f > THRESHOLD))
+    metrics["field_false_alarm_rate"] = float(((p_f > THRESHOLD) & (y_f == 0)).sum() / max((y_f == 0).sum(), 1))
+    metrics["n_field"] = int(len(y_f))
+    print(f"field accuracy {metrics['field_accuracy']:.3f} | real photos flagged as AI {metrics['field_false_alarm_rate']:.3f}")
+    wrong = field_df[(field_df.p_ai > THRESHOLD) != (field_df.label == 1)]
+    print(f"\n{len(wrong)} mistakes:")
+    print(wrong.sort_values("p_ai").to_string(index=False))
+else:
+    print("No FIELD_TEST_DIR set: skipping. Strongly recommended before publishing the model.")
 """)
 
 md(r"""
@@ -392,6 +501,8 @@ md(r"""
 
 **Check the numbers first.** If `accuracy` is below ~0.85 or `false_alarm_rate` is above ~0.1, the
 model will mislabel many real photos: get more varied data or train longer before publishing it.
+Watch `accuracy_after_social` and, above all, `field_accuracy`: the website uses `field_accuracy` (when
+present) to decide how much weight the model gets, because it reflects real uploads best.
 """)
 
 nb = {

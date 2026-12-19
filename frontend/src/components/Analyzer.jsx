@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { analyzeFile, getHealth } from "../api";
 import { convertToWav, needsBrowserConversion } from "../audioConvert";
+import { canResizeInBrowser, resizeToFit } from "../imageResize";
 import Report from "../Report";
 import { AudioIcon, ImageIcon, UploadIcon, VideoIcon } from "./Icons";
 
@@ -57,7 +58,8 @@ const Analyzer = forwardRef(function Analyzer(_, ref) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState(0);
-  const [converting, setConverting] = useState(false);
+  const [converting, setConverting] = useState("");
+  const [notice, setNotice] = useState("");
   const [dragging, setDragging] = useState(false);
   const [maxMb, setMaxMb] = useState(null);
   const input = useRef(null);
@@ -85,11 +87,22 @@ const Analyzer = forwardRef(function Analyzer(_, ref) {
     setBusy(true);
     setError("");
     setReport(null);
+    const limit = maxMb ? maxMb * 1024 * 1024 : Infinity;
     try {
-      if (needsBrowserConversion(f)) {
-        setConverting(true);
+      if (f.size > limit && canResizeInBrowser(f)) {
+        setConverting("Resizing the photo in your browser");
+        const resized = await resizeToFit(f, limit);
+        setConverting("");
+        setReport(await analyzeFile(resized.file, {
+          original_name: resized.original.name,
+          original_size: resized.original.size,
+          original_sha256: resized.original.sha256,
+          conversion: resized.conversion,
+        }));
+      } else if (needsBrowserConversion(f)) {
+        setConverting("Converting audio in your browser");
         const converted = await convertToWav(f);
-        setConverting(false);
+        setConverting("");
         setReport(await analyzeFile(converted.file, {
           original_name: converted.original.name,
           original_size: converted.original.size,
@@ -102,7 +115,7 @@ const Analyzer = forwardRef(function Analyzer(_, ref) {
     } catch (e) {
       setError(e.message);
     } finally {
-      setConverting(false);
+      setConverting("");
       setBusy(false);
     }
   };
@@ -111,10 +124,16 @@ const Analyzer = forwardRef(function Analyzer(_, ref) {
     if (!f) return;
     setReport(null);
     setError("");
+    setNotice("");
     if (maxMb && f.size > maxMb * 1024 * 1024) {
-      setFile(null);
-      setError(`"${f.name}" is ${(f.size / 1048576).toFixed(1)} MB; the limit is ${maxMb} MB.`);
-      return;
+      const size = `${(f.size / 1048576).toFixed(1)} MB`;
+      if (canResizeInBrowser(f)) {
+        setNotice(`This photo is ${size}, over the ${maxMb} MB limit. It will be resized in your browser before upload; the report keeps your original's SHA-256.`);
+      } else {
+        setFile(null);
+        setError(`"${f.name}" is ${size}; the limit is ${maxMb} MB. For video or audio, trim a short clip around the moment you want to check.`);
+        return;
+      }
     }
     setFile(f);
   };
@@ -191,6 +210,7 @@ const Analyzer = forwardRef(function Analyzer(_, ref) {
             {busy ? "Analysing…" : "Analyse evidence"}
           </button>
 
+          {notice && <div className="notice">{notice}</div>}
           {error && <div className="error" role="alert">{error}</div>}
         </div>
 
@@ -206,7 +226,8 @@ const Analyzer = forwardRef(function Analyzer(_, ref) {
             ))}
           </div>
           <p className="fineprint">
-            Your files are analysed in memory and are not stored on this website.
+            Your files are analysed in memory and are not stored on this website.{" "}
+            <a href="/privacy.html">Privacy</a>
           </p>
         </div>
       </div>
@@ -215,7 +236,7 @@ const Analyzer = forwardRef(function Analyzer(_, ref) {
         <div className="panel progress" aria-live="polite">
           <div className="spinner" />
           <div>
-            <strong>{converting ? "Converting audio in your browser" : STEPS[step]}…</strong>
+            <strong>{converting || STEPS[step]}…</strong>
             <div className="progress-steps">
               {STEPS.map((s, i) => (
                 <span key={s} className={i <= step ? "done" : ""} />
